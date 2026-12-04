@@ -4,6 +4,10 @@
 ci_boards.py list --target esp32s3 [--subset]
     Boards built for one chip, space separated. --subset keeps one board
     per panel driver (pull requests build these; main and tags build all).
+    When CI_BOARD_IDS is set (this fork), only those boards are built.
+
+ci_boards.py list-all
+    Space-separated CI board ids for all chips (GitHub Pages / release).
 
 ci_boards.py package --board B --build-dir out/B --version V
     Merge the board's bootloader, partition table and app into the
@@ -19,8 +23,11 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import boards  # noqa: E402
 
+# This fork: CI firmware + Pages demo only for reTerminal E1004.
+CI_BOARD_IDS = ("seeedstudio_reterminal_e1004",)
+
 # One board per panel driver and chip: enough to compile every driver and
-# board HAL path on a pull request.
+# board HAL path on a pull request (upstream when CI_BOARD_IDS is empty).
 PR_SUBSET = {
     "waveshare_photopainter_73",  # ED2208-GCA, AXP2101, SDIO card
     "seeedstudio_xiao_ee02",  # ED2208-NCA (13.3")
@@ -31,13 +38,25 @@ PR_SUBSET = {
 }
 
 
-def cmd_list(args):
-    ids = [
-        b["id"] for b in boards.BOARDS if boards.BOARD_TARGET[b["id"]] == args.target
-    ]
-    if args.subset:
+def boards_for_target(target: str, subset: bool) -> list[str]:
+    ids = [b["id"] for b in boards.BOARDS if boards.BOARD_TARGET[b["id"]] == target]
+    if CI_BOARD_IDS:
+        allowed = set(CI_BOARD_IDS)
+        return [b for b in ids if b in allowed]
+    if subset:
         ids = [b for b in ids if b in PR_SUBSET]
-    print(" ".join(ids))
+    return ids
+
+
+def cmd_list(args):
+    print(" ".join(boards_for_target(args.target, args.subset)))
+
+
+def cmd_list_all(_args):
+    if CI_BOARD_IDS:
+        print(" ".join(CI_BOARD_IDS))
+        return
+    print(" ".join(b["id"] for b in boards.BOARDS))
 
 
 def cmd_package(args):
@@ -86,6 +105,8 @@ def main():
     p.add_argument("--target", required=True)
     p.add_argument("--subset", action="store_true")
     p.set_defaults(func=cmd_list)
+    p = sub.add_parser("list-all", help="All CI board ids (any chip)")
+    p.set_defaults(func=cmd_list_all)
     p = sub.add_parser("package")
     p.add_argument("--board", required=True, choices=sorted(boards.BOARD_TARGET))
     p.add_argument("--build-dir", required=True)

@@ -123,6 +123,9 @@ Webapp build flags (Vite `import.meta.env`):
 | `VITE_RAMKA_OFFLINE=true` | `npm run build:offline` or `build.py --board seeedstudio_reterminal_e1004` (webapp step). UI trimming lands in later phases; the flag is wired now. |
 | `VITE_RAMKA_LAN=true` | `npm run build:lan` (`.env.lan`) for future LAN bundles. |
 
+**CI (this fork):** GitHub Actions builds firmware only for `seeedstudio_reterminal_e1004`
+(`scripts/ci_boards.py` → `CI_BOARD_IDS`). Upstream built every board in `boards.json`.
+
 Edit `main/config.h` to customize firmware behavior:
 
 ```c
