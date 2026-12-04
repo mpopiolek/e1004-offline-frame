@@ -1,0 +1,21 @@
+menu "Ramka product mode"
+
+    config RAMKA_OFFLINE
+        bool "Offline SD-only product (no URL/HA/network OTA)"
+        default n
+        help
+            Firmware for a picture frame that rotates images from SD or internal
+            storage without fetching URLs, Home Assistant, or HTTPS OTA.
+            LAN provisioning and the config web UI stay available only when this
+            is disabled and CONFIG_RAMKA_LAN is enabled.
+
+    config RAMKA_LAN
+        bool "LAN mode (WiFi, HTTP server, provisioning)"
+        depends on !RAMKA_OFFLINE
+        default n
+        help
+            Enables the full network stack: WiFi provisioning, HTTP config UI,
+            gallery upload, and related APIs. Mutually exclusive with offline
+            mode in this MVP.
+
+endmenu

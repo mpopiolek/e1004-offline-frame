@@ -8,3 +8,6 @@ CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
 
 # Internal flash storage (LittleFS)
 CONFIG_USE_INTERNAL_FLASH_STORAGE=y
+
+# Offline SD-only product (fork default for reTerminal E1004)
+CONFIG_RAMKA_OFFLINE=y

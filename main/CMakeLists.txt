@@ -1,6 +1,5 @@
-set(SOURCES
+set(SOURCES_CORE
     "album_manager.c"
-    "cert_pin.c"
     "color_palette.c"
     "config_apply.c"
     "config_manager.c"
@@ -11,7 +10,6 @@ set(SOURCES
     "display_type.c"
     "display_manager.c"
     "dns_server.c"
-    "ha_integration.c"
     "hostname.c"
     "http_server.c"
     "image_pick.c"
@@ -20,9 +18,7 @@ set(SOURCES
     "jpeg_header.c"
     "main.c"
     "mdns_service.c"
-    "network_backoff.c"
     "ota_policy.c"
-    "ota_manager.c"
     "panel_hint.c"
     "panel_hint_format.c"
     "panel_store.c"
@@ -30,6 +26,7 @@ set(SOURCES
     "png_decoder.c"
     "power_manager.c"
     "processing_settings.c"
+    "ramka_wake_network.c"
     "rtc_clock.c"
     "splash_screen.c"
     "storage.c"
@@ -44,11 +41,26 @@ set(SOURCES
     "url_util.c"
     "version.c"
     "wake_policy.c"
+    "network_backoff.c"
     "wifi_qr.c"
     "wifi_manager.c"
     "wifi_provisioning.c"
     "wifi_retry_policy.c"
 )
+
+set(SOURCES_NETWORK
+    "cert_pin.c"
+    "ha_integration.c"
+    "ota_manager.c"
+)
+
+set(SOURCES ${SOURCES_CORE})
+
+if(CONFIG_RAMKA_OFFLINE)
+    list(APPEND SOURCES "ramka_offline_stubs.c")
+else()
+    list(APPEND SOURCES ${SOURCES_NETWORK})
+endif()
 
 set(INCLUDE_DIRS ".")
 
@@ -63,7 +75,6 @@ set(PRIV_REQUIRES
     esp_event
     esp_http_client
     esp_http_server
-    esp_https_ota
     esp-tls
     esp_netif
     esp_timer
@@ -80,6 +91,10 @@ set(PRIV_REQUIRES
     sdcard
     espcoredump
 )
+
+if(NOT CONFIG_RAMKA_OFFLINE)
+    list(APPEND PRIV_REQUIRES esp_https_ota)
+endif()
 
 idf_component_register(
     SRCS ${SOURCES}

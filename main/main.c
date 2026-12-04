@@ -37,6 +37,7 @@
 #include "memfs.h"
 #include "nvs_flash.h"
 #include "ota_manager.h"
+#include "ramka_wake_network.h"
 #include "panel_store.h"
 #include "periodic_tasks.h"
 #include "power_manager.h"
@@ -488,7 +489,7 @@ void deep_sleep_wake_main(wakeup_source_t wakeup_src)
 
     // Initialize WiFi if needed (URL mode always needs it, SD card mode only if
     // HA is configured or the daily update check is due)
-    if (rotation_mode == ROTATION_MODE_URL || ha_configured || update_check_due) {
+    if (ramka_wake_needs_wifi(rotation_mode, ha_configured, update_check_due)) {
         ESP_LOGI(TAG, "Initializing WiFi for %s",
                  rotation_mode == ROTATION_MODE_URL ? "URL rotation"
                  : ha_configured                    ? "HA battery post"

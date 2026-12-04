@@ -7,6 +7,8 @@
     "dev": "vite",
     "dev:demo": "vite --config vite.config.demo.js",
     "build": "vite build",
+    "build:offline": "vite build --mode offline",
+    "build:lan": "vite build --mode lan",
     "build:demo": "vite build --config vite.config.demo.js",
     "preview": "vite preview",
     "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix",

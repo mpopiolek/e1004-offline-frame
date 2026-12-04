@@ -107,6 +107,22 @@ PhotoPainter: hold BOOT and press PWR).
 
 ## Configuration Options
 
+### Ramka product modes (offline vs LAN)
+
+Firmware Kconfig symbols in **Component config → Ramka product mode** (`main/Kconfig.projbuild`):
+
+| Symbol | Purpose |
+|--------|---------|
+| `CONFIG_RAMKA_OFFLINE` | SD-only frame: no URL fetch, Home Assistant, or HTTPS OTA. `build.py` for **reTerminal E1004** sets this via `boards/sdkconfig.defaults.seeedstudio_reterminal_e1004`. Offline builds omit `ota_manager.c`, `ha_integration.c`, and `cert_pin.c`, and do not link `esp_https_ota`. |
+| `CONFIG_RAMKA_LAN` | Future LAN panel (WiFi provisioning, HTTP UI). Requires `CONFIG_RAMKA_OFFLINE` off. |
+
+Webapp build flags (Vite `import.meta.env`):
+
+| Env var | When set |
+|---------|----------|
+| `VITE_RAMKA_OFFLINE=true` | `npm run build:offline` or `build.py --board seeedstudio_reterminal_e1004` (webapp step). UI trimming lands in later phases; the flag is wired now. |
+| `VITE_RAMKA_LAN=true` | `npm run build:lan` (`.env.lan`) for future LAN bundles. |
+
 Edit `main/config.h` to customize firmware behavior:
 
 ```c

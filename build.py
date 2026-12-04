@@ -14,19 +14,24 @@ BOARDS = list(SUPPORTED_BOARDS.keys())
 STEPS = ["webapp", "splash", "firmware"]
 
 
-def build_webapp():
+def build_webapp(board=None):
     """Build the webapp (npm install + npm run build)."""
     print("\n=== Building webapp ===")
+    env = os.environ.copy()
+    if board == "seeedstudio_reterminal_e1004":
+        env["VITE_RAMKA_OFFLINE"] = "true"
+        print("  Product mode: VITE_RAMKA_OFFLINE=true (reTerminal E1004)")
     try:
         # A native dependency's prebuilt binary download can fail transiently in
         # CI and fall into a compile that the runner can't do; one retry
         # fetches it.
         try:
-            subprocess.run("npm install", shell=True, check=True, cwd="webapp")
+            subprocess.run("npm install", shell=True, check=True, cwd="webapp", env=env)
         except subprocess.CalledProcessError:
             print("  npm install failed, retrying once...", flush=True)
-            subprocess.run("npm install", shell=True, check=True, cwd="webapp")
-        subprocess.run("npm run build", shell=True, check=True, cwd="webapp")
+            subprocess.run("npm install", shell=True, check=True, cwd="webapp", env=env)
+        build_cmd = "npm run build:offline" if env.get("VITE_RAMKA_OFFLINE") == "true" else "npm run build"
+        subprocess.run(build_cmd, shell=True, check=True, cwd="webapp", env=env)
     except subprocess.CalledProcessError as e:
         print(f"  ✗ Webapp build failed with exit code {e.returncode}")
         sys.exit(e.returncode)
@@ -168,7 +173,7 @@ def main():
             print("  ✓ Removed build/")
 
     if "webapp" in steps:
-        build_webapp()
+        build_webapp(args.board)
 
     if "splash" in steps:
         generate_splash(args.board)

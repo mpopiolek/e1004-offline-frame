@@ -512,3 +512,15 @@ firmware_test(
   image_routes_test
   SOURCES test_image_routes.cpp ../main/image_routes.c ../main/http_upload.c ../main/album_name.c
 )
+
+firmware_test(
+  ramka_wake_network_test
+  SOURCES test_ramka_wake_network.cpp ../main/ramka_wake_network.c
+  DEFINES CONFIG_RAMKA_OFFLINE=0
+)
+
+firmware_test(
+  ramka_wake_network_offline_test
+  SOURCES test_ramka_wake_network_offline.cpp ../main/ramka_wake_network.c
+  DEFINES CONFIG_RAMKA_OFFLINE=1
+)
