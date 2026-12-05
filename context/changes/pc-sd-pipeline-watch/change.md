@@ -1,7 +1,7 @@
 ---
 change_id: pc-sd-pipeline-watch
 title: PC inbox sync (skrót) JPG→epdgz and SD-ready album layout
-status: implementing
+status: implemented
 created: 2026-12-05
 updated: 2026-12-05
 archived_at: null

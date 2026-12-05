@@ -271,10 +271,10 @@ Gotowy „pakiet użytkownika” do skopiowania na dysk + testy + README.
 
 #### Automatyczne
 
-- [x] 3.1 `make test-process-cli` z `sync.test.js` i `inbox-paths.test.js`
-- [x] 3.2 `make format-check`
+- [x] 3.1 `make test-process-cli` z `sync.test.js` i `inbox-paths.test.js` — 8bffa5b
+- [x] 3.2 `make format-check` — 8bffa5b
 
 #### Ręczne
 
-- [x] 3.3 Klik `Konwertuj-na-ramke.bat` na Windows po wrzuceniu JPG
-- [x] 3.4 Kopia `images/` na SD E1004 i rotacja offline
+- [x] 3.3 Klik `Konwertuj-na-ramke.bat` na Windows po wrzuceniu JPG — 8bffa5b
+- [x] 3.4 Kopia `images/` na SD E1004 i rotacja offline — 8bffa5b
