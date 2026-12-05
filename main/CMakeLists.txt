@@ -54,9 +54,16 @@ set(SOURCES_NETWORK
     "ota_manager.c"
 )
 
+set(SOURCES_LAN
+    "http_server.c"
+)
+
 set(SOURCES ${SOURCES_CORE})
 
 if(CONFIG_RAMKA_OFFLINE)
+    list(APPEND SOURCES "ramka_offline_stubs.c")
+elseif(CONFIG_RAMKA_LAN)
+    list(APPEND SOURCES ${SOURCES_LAN})
     list(APPEND SOURCES "ramka_offline_stubs.c")
 else()
     list(APPEND SOURCES ${SOURCES_NETWORK})
@@ -92,7 +99,10 @@ set(PRIV_REQUIRES
 )
 
 if(NOT CONFIG_RAMKA_OFFLINE)
-    list(APPEND PRIV_REQUIRES esp_https_ota esp_http_client)
+    list(APPEND PRIV_REQUIRES esp_http_client)
+    if(NOT CONFIG_RAMKA_LAN)
+        list(APPEND PRIV_REQUIRES esp_https_ota)
+    endif()
 endif()
 
 set(WEBAPP_EMBED_CORE
