@@ -36,6 +36,7 @@
 #include "periodic_tasks.h"
 #include "power_manager.h"
 #include "processing_settings.h"
+#include "ramka_wake_network.h"
 #include "remote_config.h"
 #include "storage.h"
 #include "tls_error.h"
@@ -1122,7 +1123,7 @@ esp_err_t trigger_image_rotation(rotation_trigger_t trigger)
     rotation_mode_t rotation_mode = config_manager_get_rotation_mode();
     esp_err_t result = ESP_OK;
 
-    if (rotation_mode == ROTATION_MODE_URL) {
+    if (ramka_rotation_fetches_url(rotation_mode)) {
         // URL mode - fetch image from URL
         const char *image_url = config_manager_get_image_url();
         ESP_LOGI(TAG, "URL rotation mode - downloading from: %s", image_url);

@@ -2,6 +2,12 @@
 
 int network_backoff_delay_sec(unsigned failures)
 {
+#if CONFIG_RAMKA_OFFLINE
+    // Storage rotation has no server to wait for, so a saved failure count
+    // must not stretch the next wake.
+    (void) failures;
+    return 0;
+#else
     if (failures == 0) {
         return 0;
     }
@@ -10,6 +16,7 @@ int network_backoff_delay_sec(unsigned failures)
         delay *= 2;
     }
     return delay > NETWORK_BACKOFF_MAX_SEC ? NETWORK_BACKOFF_MAX_SEC : delay;
+#endif
 }
 
 int network_backoff_seconds_until_slot(time_t now, time_t not_before, const cron_rule_t *rules,

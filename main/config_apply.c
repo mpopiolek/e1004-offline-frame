@@ -16,6 +16,7 @@
 #include "periodic_tasks.h"
 #include "power_manager.h"
 #include "remote_config.h"
+#include "sdkconfig.h"
 #include "utils.h"
 #include "wifi_manager.h"
 
@@ -348,11 +349,13 @@ esp_err_t apply_config_from_json(cJSON *root, bool from_remote)
         }
     }
 
+#if !CONFIG_RAMKA_OFFLINE
     // Takes effect at the next daily update check
     item = cJSON_GetObjectItem(root, "auto_update");
     if (item && cJSON_IsBool(item)) {
         config_manager_set_auto_update(cJSON_IsTrue(item));
     }
+#endif
 
     // Auto Rotate
     item = cJSON_GetObjectItem(root, "auto_rotate");
@@ -396,6 +399,7 @@ esp_err_t apply_config_from_json(cJSON *root, bool from_remote)
         config_manager_set_sd_rotation_mode(mode);
     }
 
+#if !CONFIG_RAMKA_OFFLINE
     // Auto Rotate - URL (with auto-pinning)
     item = cJSON_GetObjectItem(root, "image_url");
     if (item && cJSON_IsString(item)) {
@@ -433,6 +437,7 @@ esp_err_t apply_config_from_json(cJSON *root, bool from_remote)
     if (item && cJSON_IsString(item)) {
         config_manager_set_access_token(cJSON_GetStringValue(item));
     }
+#endif
 
     // Optional password for the device's own HTTP API (#130). Send "" to
     // disable it again. Never echoed back by GET /api/config.
@@ -459,6 +464,7 @@ esp_err_t apply_config_from_json(cJSON *root, bool from_remote)
         }
     }
 
+#if !CONFIG_RAMKA_OFFLINE
     item = cJSON_GetObjectItem(root, "http_header_key");
     if (item && cJSON_IsString(item)) {
         config_manager_set_http_header_key(cJSON_GetStringValue(item));
@@ -490,6 +496,7 @@ esp_err_t apply_config_from_json(cJSON *root, bool from_remote)
     if (item && cJSON_IsString(item)) {
         config_manager_set_google_api_key(cJSON_GetStringValue(item));
     }
+#endif
 
     // Power
     item = cJSON_GetObjectItem(root, "deep_sleep_enabled");

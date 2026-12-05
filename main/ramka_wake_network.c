@@ -13,3 +13,13 @@ bool ramka_wake_needs_wifi(rotation_mode_t mode, bool ha_configured, bool update
     return mode == ROTATION_MODE_URL || ha_configured || update_check_due;
 #endif
 }
+
+bool ramka_rotation_fetches_url(rotation_mode_t mode)
+{
+#if CONFIG_RAMKA_OFFLINE
+    (void) mode;
+    return false;
+#else
+    return mode == ROTATION_MODE_URL;
+#endif
+}

@@ -2,6 +2,7 @@
 
 #include "esp_log.h"
 #include "network_backoff.h"
+#include "sdkconfig.h"
 
 static const char *TAG = "power_manager";
 
@@ -75,6 +76,17 @@ bool wake_policy_clears_backoff(wakeup_source_t source, uint32_t failures)
 
 void wake_policy_record_network(bool succeeded, time_t now, uint32_t *failures, time_t *retry_after)
 {
+#if CONFIG_RAMKA_OFFLINE
+    (void) succeeded;
+    (void) now;
+    if (*failures > 0) {
+        ESP_LOGI(TAG, "Offline build: clearing stored network backoff (%lu failed wake(s))",
+                 (unsigned long) *failures);
+    }
+    *failures = 0;
+    *retry_after = 0;
+    return;
+#else
     if (succeeded) {
         if (*failures > 0) {
             ESP_LOGI(TAG, "Network back after %lu failed wake(s); backoff cleared",
@@ -90,11 +102,20 @@ void wake_policy_record_network(bool succeeded, time_t now, uint32_t *failures, 
     *retry_after = now + delay;
     ESP_LOGW(TAG, "Network failed on %lu consecutive wake(s); holding off for at least %d s",
              (unsigned long) *failures, delay);
+#endif
 }
 
 int wake_policy_sleep_seconds(time_t now, int wake_seconds, uint32_t failures, time_t *retry_after,
                               const cron_rule_t *rules, int n_rules)
 {
+#if CONFIG_RAMKA_OFFLINE
+    (void) now;
+    (void) failures;
+    (void) retry_after;
+    (void) rules;
+    (void) n_rules;
+    return wake_seconds;
+#else
     // The hold was anchored with the clock as it read at the failure. If
     // the clock has since been set back -- an NTP correction, or an
     // external RTC that was ahead -- the anchor is off by that amount, so
@@ -121,6 +142,7 @@ int wake_policy_sleep_seconds(time_t now, int wake_seconds, uint32_t failures, t
         }
     }
     return wake_seconds;
+#endif
 }
 
 int wake_policy_seconds_until_target(wakeup_source_t source, time_t boundary, time_t now)

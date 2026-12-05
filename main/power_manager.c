@@ -24,6 +24,7 @@
 #include "ha_integration.h"
 #include "network_backoff.h"
 #include "periodic_tasks.h"
+#include "sdkconfig.h"
 #include "storage.h"
 #include "utils.h"
 #include "wake_policy.h"
@@ -127,7 +128,9 @@ static void rotation_timer_task(void *arg)
                 ESP_LOGI(TAG, "Active rotation triggered (%s)", reason);
 
                 trigger_image_rotation(ROTATION_TRIGGER_SCHEDULE);
+#if !CONFIG_RAMKA_OFFLINE
                 ha_notify_update();
+#endif
 
                 // Schedule next rotation
                 int seconds_until_next = get_seconds_until_next_wakeup();
@@ -420,9 +423,11 @@ void power_manager_enter_sleep(void)
     // uninitialized network stack, resetting the device into normal-init with no
     // rotation (#105). wifi_manager_is_connected() reads a static bool, so it is
     // safe to call before WiFi init.
+#if !CONFIG_RAMKA_OFFLINE
     if (wifi_manager_is_connected()) {
         ha_notify_offline();
     }
+#endif
 
     // The task's lowest free stack this wake, after the HTTPS notify above,
     // usually the deepest call (#121, #179)

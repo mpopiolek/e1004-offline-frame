@@ -37,6 +37,7 @@ void ota_trial_on_boot(void) {}
 
 esp_err_t ota_manager_init(void)
 {
+    // Do not register the daily OTA periodic task: that callback starts HTTPS.
     return ESP_OK;
 }
 

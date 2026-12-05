@@ -46,6 +46,7 @@
 #include "processing_settings.h"
 #include "request_guard.h"
 #include "sdcard.h"
+#include "sdkconfig.h"
 #include "storage.h"
 #include "utils.h"
 #include "wifi_manager.h"
@@ -494,7 +495,9 @@ static esp_err_t display_received_image(httpd_req_t *req, const char *image_path
         }
     }
 
+#if !CONFIG_RAMKA_OFFLINE
     ha_notify_update();
+#endif
     return send_display_success(req);
 }
 
@@ -909,7 +912,9 @@ static esp_err_t display_image_handler(httpd_req_t *req)
         return ESP_FAIL;
     }
 
+#if !CONFIG_RAMKA_OFFLINE
     ha_notify_update();
+#endif
 
     cJSON *response = cJSON_CreateObject();
     cJSON_AddStringToObject(response, "status", "success");
@@ -1089,7 +1094,9 @@ static esp_err_t rotate_handler(httpd_req_t *req)
         // hasn't recorded already; on any other wake there is no backoff.
         power_manager_record_network_wake(true);
     }
+#if !CONFIG_RAMKA_OFFLINE
     ha_notify_update();
+#endif
 
     cJSON *response = cJSON_CreateObject();
     if (rotated == ESP_OK) {
@@ -1850,6 +1857,7 @@ static esp_err_t system_info_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+#if !CONFIG_RAMKA_OFFLINE
 static esp_err_t ota_status_handler(httpd_req_t *req)
 {
     ota_status_t status;
@@ -1962,6 +1970,7 @@ static esp_err_t ota_update_handler(httpd_req_t *req)
     httpd_resp_send_err(req, HTTPD_405_METHOD_NOT_ALLOWED, "Method not allowed");
     return ESP_FAIL;
 }
+#endif
 
 static esp_err_t keep_alive_handler(httpd_req_t *req)
 {
@@ -2417,11 +2426,13 @@ esp_err_t http_server_init(void)
 
         register_uri("/api/time/sync", HTTP_POST, time_sync_handler);
 
+#if !CONFIG_RAMKA_OFFLINE
         register_uri("/api/ota/status", HTTP_GET, ota_status_handler);
 
         register_uri("/api/ota/check", HTTP_POST, ota_check_handler);
 
         register_uri("/api/ota/update", HTTP_POST, ota_update_handler);
+#endif
 
         register_uri("/api/keep_alive", HTTP_POST, keep_alive_handler);
 

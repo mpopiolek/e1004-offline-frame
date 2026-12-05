@@ -524,3 +524,33 @@ firmware_test(
   SOURCES test_ramka_wake_network_offline.cpp ../main/ramka_wake_network.c
   DEFINES CONFIG_RAMKA_OFFLINE=1
 )
+
+# Offline build: a saved network failure must not skip a storage rotation slot
+firmware_test(
+  wake_policy_offline_test
+  SOURCES test_wake_policy_offline.cpp ../main/wake_policy.c ../main/network_backoff.c ../main/cron.c
+  DEFINES CONFIG_RAMKA_OFFLINE=1
+)
+
+# Offline build: saved URL / HA / AI settings stay inactive
+firmware_test(
+  config_manager_offline_test
+  SOURCES test_config_manager_offline.cpp ../main/config_manager.c ../main/cron.c stubs/fake_nvs.cpp
+          stubs/fake_storage.c
+  DEFINES CONFIG_RAMKA_OFFLINE=1
+)
+
+firmware_test(
+  config_apply_offline_test
+  SOURCES test_config_apply_offline.cpp ../main/config_apply.c ../main/config_manager.c ../main/cron.c
+          ../main/remote_config.c stubs/fake_nvs.cpp stubs/fake_storage.c
+  DEFINES CONFIG_RAMKA_OFFLINE=1
+)
+
+# MSVC has no POSIX headers the firmware sources include. Linux/macOS CI does
+# not take this path.
+if(MSVC)
+  foreach(t config_apply_test config_apply_offline_test)
+    target_include_directories(${t} BEFORE PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc)
+  endforeach()
+endif()

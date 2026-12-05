@@ -12,4 +12,10 @@
  */
 bool ramka_wake_needs_wifi(rotation_mode_t mode, bool ha_configured, bool update_check_due);
 
+/**
+ * Whether image rotation should fetch a remote URL. Offline builds always
+ * rotate from local storage, even when a saved mode says URL.
+ */
+bool ramka_rotation_fetches_url(rotation_mode_t mode);
+
 #endif

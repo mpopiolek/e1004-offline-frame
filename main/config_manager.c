@@ -11,6 +11,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "nvs.h"
+#include "sdkconfig.h"
 #include "storage.h"
 
 static const char *TAG = "config_manager";
@@ -173,8 +174,13 @@ esp_err_t config_manager_init(void)
 
     // Without a saved rotation mode: local storage where the board has
     // persistent storage, the image URL where it doesn't (storage mode has
-    // nothing to rotate there, and can't be selected)
+    // nothing to rotate there, and can't be selected). Offline builds always
+    // use storage, including boards whose only store is internal flash.
+#if CONFIG_RAMKA_OFFLINE
+    rotation_mode = ROTATION_MODE_STORAGE;
+#else
     rotation_mode = storage_has_persistent_storage() ? ROTATION_MODE_STORAGE : ROTATION_MODE_URL;
+#endif
 
     nvs_handle_t nvs_handle;
     if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &nvs_handle) == ESP_OK) {
@@ -269,6 +275,9 @@ esp_err_t config_manager_init(void)
         if (nvs_get_u8(nvs_handle, NVS_AUTO_UPDATE_KEY, &stored_auto_update) == ESP_OK) {
             auto_update = (stored_auto_update != 0);
         }
+#if CONFIG_RAMKA_OFFLINE
+        auto_update = false;
+#endif
         ESP_LOGI(TAG, "Automatic firmware updates: %s", auto_update ? "on" : "off");
 
         // No WiFi network or image URL is made up when none is saved: they
@@ -305,13 +314,23 @@ esp_err_t config_manager_init(void)
 
         uint8_t stored_mode = ROTATION_MODE_URL;  // Default fallback
         if (nvs_get_u8(nvs_handle, NVS_ROTATION_MODE_KEY, &stored_mode) == ESP_OK) {
+#if CONFIG_RAMKA_OFFLINE
+            (void) stored_mode;
+            rotation_mode = ROTATION_MODE_STORAGE;
+            ESP_LOGI(TAG, "Offline build: ignoring saved rotation mode, using storage");
+#else
             rotation_mode = (rotation_mode_t) stored_mode;
             ESP_LOGI(TAG, "Loaded rotation mode from NVS: %s",
                      rotation_mode == ROTATION_MODE_URL ? "url" : "storage");
+#endif
         } else if (storage_has_persistent_storage()) {
             ESP_LOGI(TAG, "No rotation mode in NVS, using default for persistent storage: storage");
         } else {
+#if CONFIG_RAMKA_OFFLINE
+            ESP_LOGI(TAG, "No rotation mode in NVS, offline build uses storage");
+#else
             ESP_LOGI(TAG, "No rotation mode in NVS, using default for no-storage: url");
+#endif
         }
 
         // Auto Rotate - SDCARD
@@ -328,7 +347,10 @@ esp_err_t config_manager_init(void)
             ESP_LOGI(TAG, "Loaded last index from NVS: %ld", (long) last_index);
         }
 
-        // Auto Rotate - URL
+        // Auto Rotate - URL, Home Assistant and AI keys. An offline build
+        // leaves them inactive so a frame that used to fetch a URL does not
+        // keep doing it. The NVS entries stay until the owner clears them.
+#if !CONFIG_RAMKA_OFFLINE
         size_t url_len = IMAGE_URL_MAX_LEN;
         if (nvs_get_str(nvs_handle, NVS_IMAGE_URL_KEY, image_url, &url_len) == ESP_OK) {
             ESP_LOGI(TAG, "Loaded image URL from NVS: %s", image_url);
@@ -401,6 +423,7 @@ esp_err_t config_manager_init(void)
             ESP_OK) {
             ESP_LOGI(TAG, "Loaded Google API Key from NVS");
         }
+#endif
 
         // Power
         uint8_t deep_sleep_val = 1;  // Default to enabled
@@ -711,6 +734,10 @@ int config_manager_get_display_rotation_deg(void)
 
 void config_manager_set_auto_update(bool enabled)
 {
+#if CONFIG_RAMKA_OFFLINE
+    (void) enabled;
+    return;
+#else
     auto_update = enabled;
 
     nvs_handle_t nvs_handle;
@@ -721,11 +748,16 @@ void config_manager_set_auto_update(bool enabled)
     }
 
     ESP_LOGI(TAG, "Automatic firmware updates %s", enabled ? "on" : "off");
+#endif
 }
 
 bool config_manager_get_auto_update(void)
 {
+#if CONFIG_RAMKA_OFFLINE
+    return false;
+#else
     return auto_update;
+#endif
 }
 
 void config_manager_set_wifi_ssid(const char *ssid)
@@ -851,10 +883,17 @@ int config_manager_get_compiled_cron_rules(cron_rule_t *out, int max)
 
 void config_manager_set_rotation_mode(rotation_mode_t mode)
 {
+#if CONFIG_RAMKA_OFFLINE
+    if (mode != ROTATION_MODE_STORAGE) {
+        ESP_LOGW(TAG, "Offline build keeps rotation mode storage");
+        return;
+    }
+#else
     if (!storage_has_persistent_storage() && mode == ROTATION_MODE_STORAGE) {
         ESP_LOGE(TAG, "Cannot set rotation mode to STORAGE: Local storage not supported");
         return;
     }
+#endif
 
     rotation_mode = mode;
 
@@ -870,7 +909,11 @@ void config_manager_set_rotation_mode(rotation_mode_t mode)
 
 rotation_mode_t config_manager_get_rotation_mode(void)
 {
+#if CONFIG_RAMKA_OFFLINE
+    return ROTATION_MODE_STORAGE;
+#else
     return rotation_mode;
+#endif
 }
 // ============================================================================
 // Auto Rotate - SDCARD
@@ -919,6 +962,10 @@ int32_t config_manager_get_last_index(void)
 
 void config_manager_set_image_url(const char *url)
 {
+#if CONFIG_RAMKA_OFFLINE
+    (void) url;
+    return;
+#else
     const char *new_url = url ? url : "";
     bool url_changed = strcmp(image_url, new_url) != 0;
 
@@ -941,10 +988,15 @@ void config_manager_set_image_url(const char *url)
     }
 
     ESP_LOGI(TAG, "Image URL set to: %s", image_url[0] ? image_url : "(empty)");
+#endif
 }
 const char *config_manager_get_image_url(void)
 {
+#if CONFIG_RAMKA_OFFLINE
+    return "";
+#else
     return image_url;
+#endif
 }
 
 static void set_ca_cert_locked(const uint8_t *der, size_t len)
@@ -1179,6 +1231,10 @@ const char *config_manager_get_image_etag(void)
 
 void config_manager_set_ha_url(const char *url)
 {
+#if CONFIG_RAMKA_OFFLINE
+    (void) url;
+    return;
+#else
     if (url) {
         strncpy(ha_url, url, HA_URL_MAX_LEN - 1);
         ha_url[HA_URL_MAX_LEN - 1] = '\0';
@@ -1200,10 +1256,15 @@ void config_manager_set_ha_url(const char *url)
 
         ESP_LOGI(TAG, "HA URL set to: %s", ha_url);
     }
+#endif
 }
 const char *config_manager_get_ha_url(void)
 {
+#if CONFIG_RAMKA_OFFLINE
+    return "";
+#else
     return ha_url;
+#endif
 }
 
 // ============================================================================
@@ -1212,6 +1273,10 @@ const char *config_manager_get_ha_url(void)
 
 void config_manager_set_openai_api_key(const char *key)
 {
+#if CONFIG_RAMKA_OFFLINE
+    (void) key;
+    return;
+#else
     if (key == NULL) {
         return;
     }
@@ -1227,15 +1292,24 @@ void config_manager_set_openai_api_key(const char *key)
     }
 
     ESP_LOGI(TAG, "OpenAI API Key set");
+#endif
 }
 
 const char *config_manager_get_openai_api_key(void)
 {
+#if CONFIG_RAMKA_OFFLINE
+    return "";
+#else
     return openai_api_key;
+#endif
 }
 
 void config_manager_set_google_api_key(const char *key)
 {
+#if CONFIG_RAMKA_OFFLINE
+    (void) key;
+    return;
+#else
     if (key == NULL) {
         return;
     }
@@ -1251,11 +1325,16 @@ void config_manager_set_google_api_key(const char *key)
     }
 
     ESP_LOGI(TAG, "Google API Key set");
+#endif
 }
 
 const char *config_manager_get_google_api_key(void)
 {
+#if CONFIG_RAMKA_OFFLINE
+    return "";
+#else
     return google_api_key;
+#endif
 }
 
 void config_manager_set_deep_sleep_enabled(bool enabled)

@@ -30,4 +30,14 @@ TEST(RamkaWakeNetwork, OnlineStorageWakesForOtaCheck)
     EXPECT_TRUE(ramka_wake_needs_wifi(ROTATION_MODE_STORAGE, false, true));
 }
 
+TEST(RamkaWakeNetwork, OnlineUrlModeFetches)
+{
+    EXPECT_TRUE(ramka_rotation_fetches_url(ROTATION_MODE_URL));
+}
+
+TEST(RamkaWakeNetwork, OnlineStorageDoesNotFetch)
+{
+    EXPECT_FALSE(ramka_rotation_fetches_url(ROTATION_MODE_STORAGE));
+}
+
 }  // namespace

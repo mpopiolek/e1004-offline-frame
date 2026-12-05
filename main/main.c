@@ -43,6 +43,7 @@
 #include "processing_settings.h"
 #include "ramka_wake_network.h"
 #include "rtc_clock.h"
+#include "sdkconfig.h"
 #include "splash_screen.h"
 #include "storage.h"
 #include "utils.h"
@@ -387,7 +388,9 @@ static void button_task(void *arg)
                     ESP_LOGI(TAG, "Key button pressed, triggering rotation");
                     power_manager_reset_sleep_timer();
                     trigger_image_rotation(ROTATION_TRIGGER_ROTATE_BUTTON);
+#if !CONFIG_RAMKA_OFFLINE
                     ha_notify_update();
+#endif
                 }
             }
             last_key_state = current_key_state;
@@ -412,7 +415,9 @@ static void button_task(void *arg)
                     ESP_LOGI(TAG, "Clear button pressed, clearing display");
                     power_manager_reset_sleep_timer();
                     display_manager_clear();
+#if !CONFIG_RAMKA_OFFLINE
                     ha_notify_update();
+#endif
                 }
             }
             last_clear_state = current_clear_state;
@@ -426,6 +431,7 @@ static void button_task(void *arg)
 // both the pre-rotation HA path and the post-rotation config-sync window can
 // call it freely without tracking who started it. (Deep sleep reboots the app,
 // so the guard resets each wake.)
+#if !CONFIG_RAMKA_OFFLINE
 static void ensure_http_server_running(void)
 {
     static bool started = false;
@@ -439,6 +445,7 @@ static void ensure_http_server_running(void)
     started = true;
     ESP_LOGI(TAG, "HTTP server started");
 }
+#endif
 
 // Log the current wall-clock in a uniform, greppable format:
 //   Wall-clock (<label>): <YYYY-MM-DD HH:MM:SS> (epoch <n>)
@@ -460,12 +467,20 @@ static void log_wall_clock(const char *label)
 void deep_sleep_wake_main(wakeup_source_t wakeup_src)
 {
     bool is_button_wake = (wakeup_src == WAKEUP_SOURCE_ROTATE_BUTTON);
+#if !CONFIG_RAMKA_OFFLINE
     // An automatic update waits until after the rotation, and an install
     // finished during this wake takes effect with its deep sleep
     ota_defer_to_wake();
+#endif
     // Check rotation mode and HA configuration
     rotation_mode_t rotation_mode = config_manager_get_rotation_mode();
+#if CONFIG_RAMKA_OFFLINE
+    bool ha_configured = false;
+    (void) rotation_mode;
+    (void) ha_configured;
+#else
     bool ha_configured = ha_is_configured();
+#endif
     bool wifi_connected = false;
 
     // Early-wake check before spending power on WiFi: on boards with an
@@ -483,6 +498,7 @@ void deep_sleep_wake_main(wakeup_source_t wakeup_src)
         // Won't reach here after sleep
     }
 
+#if !CONFIG_RAMKA_OFFLINE
     // A frame that updates itself needs the network for its daily check, even
     // when nothing else on this wake does
     bool update_check_due = config_manager_get_auto_update() && ota_should_check_daily();
@@ -524,6 +540,9 @@ void deep_sleep_wake_main(wakeup_source_t wakeup_src)
         ESP_LOGI(TAG, "Checking periodic tasks...");
         periodic_tasks_check_and_run();
     }
+#else
+    (void) wifi_connected;
+#endif
 
     // Re-check now that the clock is as corrected as it will get (NTP sync
     // above may have pulled it backward on boards without an external RTC).
@@ -535,6 +554,7 @@ void deep_sleep_wake_main(wakeup_source_t wakeup_src)
         // Won't reach here after sleep
     }
 
+#if !CONFIG_RAMKA_OFFLINE
     // Whether this wake should actually rotate. Home Assistant can veto a
     // scheduled rotation (e.g. nobody home / night) via the notify response.
     bool should_rotate = true;
@@ -547,7 +567,7 @@ void deep_sleep_wake_main(wakeup_source_t wakeup_src)
     // A scheduled wake counts it against the backoff so a frame out of WiFi
     // range stops paying for a connect attempt on every slot (#121); a
     // ROTATE press just goes back to sleep, its outcome not counted.
-    if (!wifi_connected && rotation_mode == ROTATION_MODE_URL) {
+    if (!wifi_connected && ramka_rotation_fetches_url(rotation_mode)) {
         ESP_LOGW(TAG, "No network for URL rotation; keeping the current picture");
         utils_set_last_fetch_error("WiFi unavailable");
         power_manager_record_network_wake(false);
@@ -596,6 +616,7 @@ void deep_sleep_wake_main(wakeup_source_t wakeup_src)
         power_manager_enter_sleep();
         // Won't reach here after sleep
     }
+#endif
 
     // Trigger rotation. In URL mode the result says whether the fetch
     // succeeded (a 304 counts). Local rotation always succeeds, and that is
@@ -607,7 +628,9 @@ void deep_sleep_wake_main(wakeup_source_t wakeup_src)
     power_manager_reset_sleep_timer();
     rotation_trigger_t trigger =
         is_button_wake ? ROTATION_TRIGGER_ROTATE_BUTTON : ROTATION_TRIGGER_SCHEDULE;
-    power_manager_record_network_wake(trigger_image_rotation(trigger) == ESP_OK);
+    esp_err_t rotated = trigger_image_rotation(trigger);
+#if !CONFIG_RAMKA_OFFLINE
+    power_manager_record_network_wake(rotated == ESP_OK);
     // Only crashes count against a firmware on trial, so getting through the
     // rotation -- picture shown, unchanged or not fetched -- is what proves it
     ota_mark_healthy();
@@ -645,6 +668,10 @@ void deep_sleep_wake_main(wakeup_source_t wakeup_src)
     // one, or one HA asked for (#170)
     ota_wait_for_install(OTA_WAKE_INSTALL_MAX_SEC);
     ota_restart_if_installed();
+#else
+    // A stored network-failure count must not skip the next storage slot.
+    power_manager_record_network_wake(rotated == ESP_OK);
+#endif
 
     // Go back to sleep (offline notification sent inside power_manager_enter_sleep)
     ESP_LOGI(TAG, "Auto-rotate complete, going back to sleep");
