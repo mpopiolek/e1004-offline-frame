@@ -1,7 +1,17 @@
 # Board Notes
 
-Hardware details and known issues for each supported board. The list of boards
-is in the [README](../README.md#supported-hardware).
+Hardware details and known issues for each supported board.
+
+## Ramka fork: reTerminal E1004 (primary)
+
+This repository targets the **Seeed Studio reTerminal E1004** first:
+
+- Panel **13.3"** Spectra 6, **1200×1600** (`boards/boards.json`).
+- SD card and the e-paper panel share **one SPI bus** (see `board_seeedstudio_reterminal_e1004.h`). Heavy WiFi traffic concurrent with SD reads is avoided in the offline product path; auto light sleep is disabled on this board because GPIO isolation during sleep breaks shared-bus transfers.
+- Buttons: **Refresh** = wake, **Next** (right) = rotate, **Prev** (left) = clear panel.
+- Default firmware build: `./build.py --board seeedstudio_reterminal_e1004` (`CONFIG_RAMKA_OFFLINE`, offline webapp embed).
+
+Upstream supported hardware (other boards) remains documented below for reference.
 
 ## Sensors and clocks
 

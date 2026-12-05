@@ -101,7 +101,11 @@ function offlineProductResolves(mode) {
       if (source === "../views/MainApp.vue" || source.endsWith("views/MainApp.vue")) {
         return shell;
       }
-      if (source === "./router" || source === "./router/index.js" || source.endsWith("router/index.js")) {
+      if (
+        source === "./router" ||
+        source === "./router/index.js" ||
+        source.endsWith("router/index.js")
+      ) {
         return router;
       }
       return null;

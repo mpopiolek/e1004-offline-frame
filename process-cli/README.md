@@ -65,6 +65,22 @@ photoframe-process ~/Photos/Albums -o output/
 
 Automatically processes subdirectories as albums, preserving folder structure.
 
+### Offline E1004 (MVP ramka fork)
+
+Copy-paste one-shot conversion for the reTerminal E1004 panel (1200×1600, EPDGZ onto SD):
+
+```bash
+photoframe-process ./moje-zdjecia.jpg -o ./sd-export/Default/ -d 1200x1600 --format epdgz
+```
+
+Copy `sd-export/images/` (or album subfolders) to the card as `/storage/images/...` on the frame. Use `--auto-orient` when the source is phone JPEG. Alternatively export device processing from a LAN frame once and reuse:
+
+```bash
+photoframe-process ./album/ -o ./out/ --device-config e1004-export.json -d 1200x1600 --format epdgz
+```
+
+`--serve` (HTTP image server for URL rotation mode) is **not** part of the offline SD MVP; it remains in the CLI for upstream compatibility.
+
 ### Offline SD (sync + skrót)
 
 Copy `templates/ramka-sd-workspace` to a working folder (for example

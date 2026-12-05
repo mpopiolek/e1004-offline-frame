@@ -23,6 +23,8 @@ cd <path to esp-idf>
 
 We provide a `build.py` helper script that handles configuration and building for different boards.
 
+**This fork (ramka):** the supported product target is **Seeed reTerminal E1004** (`seeedstudio_reterminal_e1004`, 1200×1600, default `CONFIG_RAMKA_OFFLINE=y`). Other board IDs in the script match upstream sources but are not built in CI here.
+
 ```bash
 cd <path to photoframe-api>
 
@@ -120,7 +122,7 @@ Webapp build flags (Vite `import.meta.env`):
 
 | Env var | When set |
 |---------|----------|
-| `VITE_RAMKA_OFFLINE=true` | `npm run build:offline` or `build.py --board seeedstudio_reterminal_e1004` (webapp step). UI trimming lands in later phases; the flag is wired now. |
+| `VITE_RAMKA_OFFLINE=true` | `npm run build:offline` or `build.py --board seeedstudio_reterminal_e1004` (webapp step). Omits URL/HA/AI/OTA settings UI and shrinks the embedded gzip bundle (~77 kB `index.js.gz` vs ~206 kB full). |
 | `VITE_RAMKA_LAN=true` | `npm run build:lan` (`.env.lan`) for future LAN bundles. |
 
 **CI (this fork):** GitHub Actions builds firmware only for `seeedstudio_reterminal_e1004`
