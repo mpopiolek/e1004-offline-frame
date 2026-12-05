@@ -250,12 +250,12 @@ Gotowy „pakiet użytkownika” do skopiowania na dysk + testy + README.
 
 #### Automatyczne
 
-- [x] 1.1 `make test-process-cli` po refaktorze modułów pipeline
-- [x] 1.2 `make format-check`
+- [x] 1.1 `make test-process-cli` po refaktorze modułów pipeline — 4710c63
+- [x] 1.2 `make format-check` — 4710c63
 
 #### Ręczne
 
-- [x] 1.3 Porównanie wyjścia batch przed/po na jednym fixture JPG
+- [x] 1.3 Porównanie wyjścia batch przed/po na jednym fixture JPG — 4710c63
 
 ### Faza 2: Podkomenda sync
 
