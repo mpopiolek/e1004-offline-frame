@@ -65,6 +65,28 @@ photoframe-process ~/Photos/Albums -o output/
 
 Automatically processes subdirectories as albums, preserving folder structure.
 
+### Offline SD (sync + skrót)
+
+Copy `templates/ramka-sd-workspace` to a working folder (for example
+`Ramka-zdjecia`). Run `Ustaw-sciezke-cli.bat` once and point it at
+`process-cli/cli.js`, or at `node_modules/.bin/photoframe-process.cmd`. The
+script writes `cli-path.txt` next to the shortcut, so it works without a
+global npm install. Drop JPG files into `inbox/<Album>/` (start with
+`inbox/Default/`), then double-click `Konwertuj-na-ramke.bat`. Copy the
+resulting `images/` tree onto the SD card as `/storage/images/`. A second click
+skips files that are already up to date.
+
+From a terminal, the same step is:
+
+```bash
+photoframe-process sync ./Ramka-zdjecia -d 1200x1600 --auto-orient
+```
+
+`sync` defaults to 1200×1600, EPDGZ, and thumbnails. The shortcut does not
+upload or serve over HTTP. A background watch mode may be added later.
+
+Plain-language steps (Polish): `templates/ramka-sd-workspace/JAK-UZYC.txt`.
+
 ### Device Parameters
 
 ```bash

@@ -1,0 +1,29 @@
+Jak przygotować zdjęcia na kartę SD
+
+Zrób to, gdy chcesz wgrać nowe zdjęcia na ramkę bez WiFi.
+
+1. Skopiuj cały ten folder na dysk, na przykład na Pulpit, jako Ramka-zdjecia.
+
+2. Uruchom raz Ustaw-sciezke-cli.bat.
+   Wskaż plik cli.js z folderu process-cli (program do konwersji)
+   albo folder, w którym ten plik leży.
+   Możesz też przeciągnąć cli.js na ikonę Ustaw-sciezke-cli.bat.
+   Obok powstanie cli-path.txt. Nie musisz go otwierać.
+
+3. Wrzuć zdjęcia JPG do inbox\Default.
+   Default to album, który ramka pokazuje od razu.
+   Inny album: załóż folder obok, na przykład inbox\Wakacje, i włóż tam zdjęcia.
+   Album inny niż Default może trzeba włączyć w ustawieniach ramki.
+
+4. Kliknij Konwertuj-na-ramke.bat (albo skrót do tego pliku) i poczekaj,
+   aż okno napisze, że gotowe.
+
+5. Gdy były błędy, zajrzyj do inbox\_failed. Reszta zdjęć i tak jest konwertowana.
+
+6. Skopiuj zawartość folderu images na kartę SD, do katalogu storage\images.
+   Po skopiowaniu na karcie ma być storage\images\Default\ i pliki zdjęć.
+
+7. Włóż kartę do ramki. Zdjęcia z albumu Default wchodzą do rotacji bez WiFi.
+   Kolejne kliknięcie, gdy JPG się nie zmieniły, pomija gotowe pliki i ich nie psuje.
+   Zdjęć nie usuwaj z inbox - zostają jako źródło.
+   Nie wrzucaj zdjęć od razu do images.

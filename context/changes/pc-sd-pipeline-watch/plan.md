@@ -261,20 +261,20 @@ Gotowy „pakiet użytkownika” do skopiowania na dysk + testy + README.
 
 #### Automatyczne
 
-- [x] 2.1 `make test-process-cli` z zarejestrowaną subkomendą sync
+- [x] 2.1 `make test-process-cli` z zarejestrowaną subkomendą sync — fc0c29b
 
 #### Ręczne
 
-- [x] 2.2 Dwa uruchomienia sync: konwersja + idempotencja
+- [x] 2.2 Dwa uruchomienia sync: konwersja + idempotencja — fc0c29b
 
 ### Faza 3: Szablon, skrót, testy, dokumentacja
 
 #### Automatyczne
 
-- [ ] 3.1 `make test-process-cli` z `sync.test.js` i `inbox-paths.test.js`
-- [ ] 3.2 `make format-check`
+- [x] 3.1 `make test-process-cli` z `sync.test.js` i `inbox-paths.test.js`
+- [x] 3.2 `make format-check`
 
 #### Ręczne
 
-- [ ] 3.3 Klik `Konwertuj-na-ramke.bat` na Windows po wrzuceniu JPG
-- [ ] 3.4 Kopia `images/` na SD E1004 i rotacja offline
+- [x] 3.3 Klik `Konwertuj-na-ramke.bat` na Windows po wrzuceniu JPG
+- [x] 3.4 Kopia `images/` na SD E1004 i rotacja offline

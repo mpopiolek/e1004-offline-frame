@@ -57,6 +57,7 @@
     "inbox-paths.js",
     "pipeline-file.js",
     "sync.js",
+    "templates",
     "utils.js",
     "server.js",
     "device-config.js",
