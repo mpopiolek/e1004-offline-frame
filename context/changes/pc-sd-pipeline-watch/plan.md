@@ -261,11 +261,11 @@ Gotowy „pakiet użytkownika” do skopiowania na dysk + testy + README.
 
 #### Automatyczne
 
-- [ ] 2.1 `make test-process-cli` z zarejestrowaną subkomendą sync
+- [x] 2.1 `make test-process-cli` z zarejestrowaną subkomendą sync
 
 #### Ręczne
 
-- [ ] 2.2 Dwa uruchomienia sync: konwersja + idempotencja
+- [x] 2.2 Dwa uruchomienia sync: konwersja + idempotencja
 
 ### Faza 3: Szablon, skrót, testy, dokumentacja
 

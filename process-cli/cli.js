@@ -12,7 +12,13 @@ import { createImageServer } from "./server.js";
 import { loadDeviceConfig } from "./device-config.js";
 import { isImageFile, processImageFile } from "./pipeline-file.js";
 import { outputExtensionForFormat } from "./inbox-paths.js";
-import { applyPresetDefaults, buildProcessOptions } from "./cli-options.js";
+import {
+  applyPresetDefaults,
+  buildProcessOptions,
+  addProcessingCliOptions,
+  applyDimensionOption,
+} from "./cli-options.js";
+import { runSync, SYNC_DEFAULT_WIDTH, SYNC_DEFAULT_HEIGHT } from "./sync.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -581,6 +587,9 @@ async function processFolderStructure(
 
 // CLI setup
 const program = new Command();
+// So `sync ./root -d 40x24` is parsed by the subcommand, not eaten by the
+// parent (which also has -d for the default convert action).
+program.enablePositionalOptions();
 
 program
   .name("photoframe-process")
@@ -1050,5 +1059,48 @@ program
       process.exit(1);
     }
   });
+
+const syncCmd = program
+  .command("sync")
+  .description(
+    "Convert inbox/<album> images to images/<album> for offline SD deploy",
+  )
+  .argument("<root>", "Workspace root containing inbox/")
+  .option("--dry-run", "List convert / skip / invalid album without writing");
+
+addProcessingCliOptions(syncCmd, {
+  defaultWidth: SYNC_DEFAULT_WIDTH,
+  defaultHeight: SYNC_DEFAULT_HEIGHT,
+});
+
+syncCmd.action(async (root, options) => {
+  try {
+    if (options.preset && !getPreset(options.preset)) {
+      console.error(`Error: Unknown preset "${options.preset}"`);
+      console.error(`Available presets: ${getPresetNames().join(", ")}`);
+      process.exit(1);
+    }
+    try {
+      applyDimensionOption(options);
+    } catch (dimErr) {
+      console.error(`Error: ${dimErr.message}`);
+      process.exit(1);
+    }
+
+    const presetName = options.preset || "balanced";
+    const { presetParams } = applyPresetDefaults(options, presetName);
+    console.log(`Using preset: ${presetName}`);
+    const processOptions = buildProcessOptions(options, null, presetParams);
+
+    const result = await runSync(root, {
+      processOptions,
+      dryRun: Boolean(options.dryRun),
+    });
+    process.exit(result.errors > 0 ? 1 : 0);
+  } catch (err) {
+    console.error(`Error: ${err.message}`);
+    process.exit(1);
+  }
+});
 
 program.parse();
