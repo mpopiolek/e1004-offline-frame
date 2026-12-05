@@ -8,7 +8,7 @@ export function isValidAlbumDirName(name) {
   if (!name || name.length === 0 || name.startsWith(".")) {
     return false;
   }
-  if (name.length > ALBUM_NAME_MAX_LEN) {
+  if (Buffer.byteLength(name, "utf8") > ALBUM_NAME_MAX_LEN) {
     return false;
   }
   if (/[/\\]/.test(name)) {

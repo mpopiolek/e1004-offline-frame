@@ -86,6 +86,11 @@ export async function runSync(
   }
 
   const format = processOptions.format || "epdgz";
+  if (!["epdgz", "png", "bmp"].includes(format)) {
+    throw new Error(
+      `Unsupported format: ${format}. Use 'epdgz', 'png', or 'bmp'`,
+    );
+  }
   const requireThumb = processOptions.generateThumbnail !== false;
   const summary = {
     converted: 0,
@@ -121,6 +126,25 @@ export async function runSync(
       continue;
     }
 
+    const byStem = new Map();
+    for (const filename of files) {
+      const stem = path.basename(filename, path.extname(filename));
+      const names = byStem.get(stem) || [];
+      names.push(filename);
+      byStem.set(stem, names);
+    }
+    const collisions = new Set();
+    for (const [, names] of byStem) {
+      if (names.length < 2) {
+        continue;
+      }
+      for (const name of names) {
+        collisions.add(name);
+      }
+      summary.errors += names.length;
+      error(`ERROR stem collision in ${album}: ${names.join(", ")}`);
+    }
+
     if (!dryRun) {
       ensureDir(path.join(resolvedRoot, "images", album));
     }
@@ -128,6 +152,10 @@ export async function runSync(
     processedInAlbum = 0;
     for (const filename of files) {
       const relative = path.posix.join(album, filename);
+      if (collisions.has(filename)) {
+        log(`collision ${relative}`);
+        continue;
+      }
       const paths = resolveInboxPaths(resolvedRoot, relative, format);
       const skip = shouldSkipConversion(
         paths.source,
@@ -153,6 +181,11 @@ export async function runSync(
         log(`  [${processedInAlbum}/${files.length}] ${album}`);
       }
 
+      const epdgzExisted = fs.existsSync(paths.destEpdgz);
+      const thumbExisted =
+        requireThumb &&
+        Boolean(paths.destThumb) &&
+        fs.existsSync(paths.destThumb);
       try {
         await processImageFile(
           paths.source,
@@ -165,8 +198,10 @@ export async function runSync(
       } catch (err) {
         summary.errors += 1;
         error(`ERROR processing ${relative}: ${err.message}`);
-        removeIfExists(paths.destEpdgz);
-        if (requireThumb) {
+        if (!epdgzExisted) {
+          removeIfExists(paths.destEpdgz);
+        }
+        if (requireThumb && !thumbExisted) {
           removeIfExists(paths.destThumb);
         }
         try {

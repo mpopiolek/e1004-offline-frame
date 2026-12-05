@@ -14,6 +14,13 @@ describe("isValidAlbumDirName", () => {
     expect(isValidAlbumDirName("Wakacje")).toBe(true);
   });
 
+  test("counts UTF-8 bytes the way the firmware strlen does", () => {
+    expect(isValidAlbumDirName("a".repeat(127))).toBe(true);
+    expect(isValidAlbumDirName("a".repeat(128))).toBe(false);
+    expect(isValidAlbumDirName("ą".repeat(63))).toBe(true);
+    expect(isValidAlbumDirName("ą".repeat(64))).toBe(false);
+  });
+
   test("rejects hidden, traversal, and separators", () => {
     expect(isValidAlbumDirName(".hidden")).toBe(false);
     expect(isValidAlbumDirName("..")).toBe(false);

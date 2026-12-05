@@ -150,6 +150,91 @@ describe("runSync", () => {
     expect(fs.existsSync(tmp("images", "Travel", "broken.epdgz"))).toBe(false);
   });
 
+  test("rejects an unsupported format before moving any inbox file", async () => {
+    makeInbox({ Default: { "foo.png": pngBuffer() } });
+    fs.mkdirSync(tmp("images", "Default"), { recursive: true });
+    fs.writeFileSync(tmp("images", "Default", "foo.epdgz"), "keep");
+    await expect(
+      runSync(tmpDir, {
+        processOptions: smallProcessOptions({ format: "tiff" }),
+        log: () => {},
+      }),
+    ).rejects.toThrow("Unsupported format: tiff");
+    expect(fs.existsSync(tmp("inbox", "Default", "foo.png"))).toBe(true);
+    expect(fs.readFileSync(tmp("images", "Default", "foo.epdgz"), "utf8")).toBe(
+      "keep",
+    );
+    expect(fs.existsSync(tmp("inbox", FAILED_DIR_NAME))).toBe(false);
+  });
+
+  test("a failed rerun keeps the previous outputs and quarantines the source", async () => {
+    makeInbox({ Default: { "foo.png": pngBuffer() } });
+    await runSync(tmpDir, {
+      processOptions: smallProcessOptions(),
+      log: () => {},
+    });
+    const epdgz = tmp("images", "Default", "foo.epdgz");
+    const thumb = tmp("images", "Default", "foo.jpg");
+    const keptEpdgz = fs.readFileSync(epdgz);
+    const keptThumb = fs.readFileSync(thumb);
+    fs.writeFileSync(tmp("inbox", "Default", "foo.png"), "not an image");
+    const result = await runSync(tmpDir, {
+      processOptions: smallProcessOptions(),
+      log: () => {},
+      error: () => {},
+    });
+    expect(result.errors).toBe(1);
+    expect(result.converted).toBe(0);
+    expect(fs.existsSync(tmp("inbox", "Default", "foo.png"))).toBe(false);
+    expect(
+      fs.existsSync(tmp("inbox", FAILED_DIR_NAME, "Default", "foo.png")),
+    ).toBe(true);
+    expect(fs.readFileSync(epdgz)).toEqual(keptEpdgz);
+    expect(fs.readFileSync(thumb)).toEqual(keptThumb);
+  });
+
+  test("two files with the same stem are an error and write nothing", async () => {
+    makeInbox({
+      Default: {
+        "photo.jpg": pngBuffer(),
+        "photo.png": pngBuffer(),
+      },
+    });
+    const logs = [];
+    const result = await runSync(tmpDir, {
+      processOptions: smallProcessOptions(),
+      log: (m) => logs.push(String(m)),
+      error: () => {},
+    });
+    expect(result.errors).toBe(2);
+    expect(result.converted).toBe(0);
+    expect(fs.existsSync(tmp("images", "Default", "photo.epdgz"))).toBe(false);
+    expect(fs.existsSync(tmp("inbox", "Default", "photo.jpg"))).toBe(true);
+    expect(fs.existsSync(tmp("inbox", "Default", "photo.png"))).toBe(true);
+    expect(logs.some((l) => l.startsWith("collision "))).toBe(true);
+  });
+
+  test("a same-stem newcomer does not replace an existing output", async () => {
+    makeInbox({ Default: { "photo.jpg": pngBuffer() } });
+    await runSync(tmpDir, {
+      processOptions: smallProcessOptions(),
+      log: () => {},
+    });
+    const epdgz = tmp("images", "Default", "photo.epdgz");
+    const kept = fs.readFileSync(epdgz);
+    fs.writeFileSync(tmp("inbox", "Default", "photo.png"), pngBuffer());
+    const result = await runSync(tmpDir, {
+      processOptions: smallProcessOptions(),
+      log: () => {},
+      error: () => {},
+    });
+    expect(result.errors).toBe(2);
+    expect(result.converted).toBe(0);
+    expect(fs.readFileSync(epdgz)).toEqual(kept);
+    expect(fs.existsSync(tmp("inbox", "Default", "photo.jpg"))).toBe(true);
+    expect(fs.existsSync(tmp("inbox", "Default", "photo.png"))).toBe(true);
+  });
+
   test("quarantine keeps an existing _failed file and uses a unique name", async () => {
     makeInbox({ Travel: { "broken.png": "not an image" } });
     fs.mkdirSync(tmp("inbox", FAILED_DIR_NAME, "Travel"), { recursive: true });

@@ -47,7 +47,11 @@ describe("ramka-sd-workspace template", () => {
     const convert = readTemplate("Konwertuj-na-ramke.bat").toString("ascii");
     expect(convert).toContain('cd /d "%~dp0"');
     expect(convert).toContain("cli-path.txt");
-    expect(convert).toContain('sync "%~dp0."');
+    expect(convert).toContain('set "ROOT=%~dp0."');
+    expect(convert).toContain('sync "!ROOT!"');
+    expect(convert).toContain("EnableDelayedExpansion");
+    expect(convert).toContain('"!CLI_PATH!"');
+    expect(convert).not.toContain('%CLI_PATH:"=%');
     expect(convert).toContain("--auto-orient");
     expect(convert).toContain("pause");
     expect(convert).toContain("inbox\\_failed");
@@ -63,6 +67,9 @@ describe("ramka-sd-workspace template", () => {
     expect(setup).toContain("cli-path.txt");
     expect(setup).toContain("cli.js");
     expect(setup).toContain("photoframe-process.cmd");
+    expect(setup).toContain("EnableDelayedExpansion");
+    expect(setup).toContain('"!INPUT!"');
+    expect(setup).not.toContain('%INPUT:"=%');
     expect(setup).toContain("pause");
   });
 
