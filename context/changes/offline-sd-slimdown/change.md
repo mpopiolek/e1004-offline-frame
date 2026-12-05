@@ -3,7 +3,7 @@ change_id: offline-sd-slimdown
 title: Offline sd slimdown
 status: implementing
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-05
 archived_at: null
 ---
 

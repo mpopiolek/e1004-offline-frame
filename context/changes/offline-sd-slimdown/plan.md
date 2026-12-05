@@ -373,12 +373,12 @@ README PL, aktualizacja wymagań, instrukcja process-cli pod 1200×1600, checkli
 
 #### Automatyczne
 
-- [ ] 1.1 `make test-host`
-- [ ] 1.2 `make format-check`
+- [x] 1.1 `make test-host`
+- [x] 1.2 `make format-check`
 
 #### Ręczne
 
-- [ ] 1.3 Menuconfig / defaults E1004 offline zgodne z briefem
+- [x] 1.3 Menuconfig / defaults E1004 offline zgodne z briefem
 
 ### Faza 2: Firmware — cięcie URL / HA / OTA / AI
 
