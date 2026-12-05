@@ -406,12 +406,12 @@ README PL, aktualizacja wymagań, instrukcja process-cli pod 1200×1600, checkli
 
 #### Automatyczne
 
-- [ ] 4.1 `make test-webapp`
-- [ ] 4.2 `cd webapp && npm run build` z `VITE_RAMKA_OFFLINE=true`
+- [x] 4.1 `make test-webapp`
+- [x] 4.2 `cd webapp && npm run build` z `VITE_RAMKA_OFFLINE=true`
 
 #### Ręczne
 
-- [ ] 4.3 Mniejszy rozmiar bundla gzip vs baseline
+- [x] 4.3 Mniejszy rozmiar bundla gzip vs baseline
 
 ### Faza 5: Dokumentacja, WYMAGANIA, akceptacja E1004
 

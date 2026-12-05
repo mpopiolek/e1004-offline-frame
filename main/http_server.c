@@ -67,6 +67,7 @@ extern const uint8_t index_css_start[] asm("_binary_index_css_gz_start");
 extern const uint8_t index_css_end[] asm("_binary_index_css_gz_end");
 extern const uint8_t index_js_start[] asm("_binary_index_js_gz_start");
 extern const uint8_t index_js_end[] asm("_binary_index_js_gz_end");
+#if !CONFIG_RAMKA_OFFLINE
 extern const uint8_t index2_js_start[] asm("_binary_index2_js_gz_start");
 extern const uint8_t index2_js_end[] asm("_binary_index2_js_gz_end");
 extern const uint8_t exif_reader_js_start[] asm("_binary_exif_reader_js_gz_start");
@@ -77,10 +78,11 @@ extern const uint8_t vite_browser_external_js_start[] asm(
     "_binary___vite_browser_external_js_gz_start");
 extern const uint8_t vite_browser_external_js_end[] asm(
     "_binary___vite_browser_external_js_gz_end");
-extern const uint8_t icon_svg_start[] asm("_binary_icon_svg_gz_start");
-extern const uint8_t icon_svg_end[] asm("_binary_icon_svg_gz_end");
 extern const uint8_t measurement_sample_jpg_start[] asm("_binary_measurement_sample_jpg_start");
 extern const uint8_t measurement_sample_jpg_end[] asm("_binary_measurement_sample_jpg_end");
+#endif
+extern const uint8_t icon_svg_start[] asm("_binary_icon_svg_gz_start");
+extern const uint8_t icon_svg_end[] asm("_binary_icon_svg_gz_end");
 
 // --- Optional HTTP API authentication (#130) ---
 //
@@ -283,6 +285,7 @@ static esp_err_t index_js_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+#if !CONFIG_RAMKA_OFFLINE
 static esp_err_t index2_js_handler(httpd_req_t *req)
 {
     const size_t index2_js_size = (index2_js_end - index2_js_start);
@@ -320,6 +323,7 @@ static esp_err_t vite_browser_external_js_handler(httpd_req_t *req)
                     vite_browser_external_js_size);
     return ESP_OK;
 }
+#endif
 
 static esp_err_t icon_handler(httpd_req_t *req)
 {
@@ -330,6 +334,7 @@ static esp_err_t icon_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+#if !CONFIG_RAMKA_OFFLINE
 static esp_err_t measurement_sample_handler(httpd_req_t *req)
 {
     const size_t measurement_sample_jpg_size =
@@ -338,6 +343,7 @@ static esp_err_t measurement_sample_handler(httpd_req_t *req)
     httpd_resp_send(req, (const char *) measurement_sample_jpg_start, measurement_sample_jpg_size);
     return ESP_OK;
 }
+#endif
 
 // The upload parsers read the body through this; httpd's own timeout code
 // passes through unchanged
@@ -1229,6 +1235,7 @@ static esp_err_t crash_clear_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+#if !CONFIG_RAMKA_OFFLINE
 // Re-runs the trust decision for the current image URL. Saving an unchanged
 // URL does nothing, so this is the way to accept a self-signed server's new
 // certificate.
@@ -1258,6 +1265,7 @@ static esp_err_t trust_certificate_handler(httpd_req_t *req)
     free(json);
     return ok ? ESP_OK : ESP_FAIL;
 }
+#endif
 
 static esp_err_t config_handler(httpd_req_t *req)
 {
@@ -1297,7 +1305,9 @@ static esp_err_t config_handler(httpd_req_t *req)
                                                                                       : "portrait");
         cJSON_AddNumberToObject(root, "display_rotation_deg",
                                 config_manager_get_display_rotation_deg());
+#if !CONFIG_RAMKA_OFFLINE
         cJSON_AddBoolToObject(root, "auto_update", config_manager_get_auto_update());
+#endif
 
         // Auto Rotate
         cJSON_AddBoolToObject(root, "auto_rotate", config_manager_get_auto_rotate());
@@ -1310,17 +1320,20 @@ static esp_err_t config_handler(httpd_req_t *req)
             }
         }
         cJSON_AddItemToObject(root, "rotate_cron", cron_arr);
-        const char *rotation_mode_str = "storage";
-        rotation_mode_t rm = config_manager_get_rotation_mode();
-        if (rm == ROTATION_MODE_URL)
-            rotation_mode_str = "url";
-        cJSON_AddStringToObject(root, "rotation_mode", rotation_mode_str);
+        cJSON_AddStringToObject(root, "rotation_mode", "storage");
 
         // Auto Rotate - SDCARD
         cJSON_AddStringToObject(root, "sd_rotation_mode",
                                 config_manager_get_sd_rotation_mode() == SD_ROTATION_SEQUENTIAL
                                     ? "sequential"
                                     : "random");
+
+#if !CONFIG_RAMKA_OFFLINE
+        const char *rotation_mode_str = "storage";
+        rotation_mode_t rm = config_manager_get_rotation_mode();
+        if (rm == ROTATION_MODE_URL)
+            rotation_mode_str = "url";
+        cJSON_AddStringToObject(root, "rotation_mode", rotation_mode_str);
 
         // Auto Rotate - URL
         const char *image_url = config_manager_get_image_url();
@@ -1332,6 +1345,7 @@ static esp_err_t config_handler(httpd_req_t *req)
         if (fetch_error && strlen(fetch_error) > 0) {
             cJSON_AddStringToObject(root, "last_fetch_error", fetch_error);
         }
+#endif
 
         const char *access_token = config_manager_get_access_token();
         cJSON_AddStringToObject(root, "access_token", access_token ? access_token : "");
@@ -1353,6 +1367,7 @@ static esp_err_t config_handler(httpd_req_t *req)
         cJSON_AddStringToObject(root, "http_header_value",
                                 http_header_value ? http_header_value : "");
 
+#if !CONFIG_RAMKA_OFFLINE
         cJSON_AddBoolToObject(root, "save_downloaded_images",
                               config_manager_get_save_downloaded_images());
 
@@ -1365,6 +1380,7 @@ static esp_err_t config_handler(httpd_req_t *req)
         const char *google_key = config_manager_get_google_api_key();
         cJSON_AddStringToObject(root, "openai_api_key", openai_key ? openai_key : "");
         cJSON_AddStringToObject(root, "google_api_key", google_key ? google_key : "");
+#endif
 
         // Other
         cJSON_AddBoolToObject(root, "deep_sleep_enabled", config_manager_get_deep_sleep_enabled());
@@ -2383,6 +2399,7 @@ esp_err_t http_server_init(void)
 
         register_uri("/assets/index.js", HTTP_GET, index_js_handler);
 
+#if !CONFIG_RAMKA_OFFLINE
         register_uri("/assets/index2.js", HTTP_GET, index2_js_handler);
 
         register_uri("/assets/exif-reader.js", HTTP_GET, exif_reader_js_handler);
@@ -2392,9 +2409,10 @@ esp_err_t http_server_init(void)
         register_uri("/assets/__vite-browser-external.js", HTTP_GET,
                      vite_browser_external_js_handler);
 
-        register_uri("/icon.svg", HTTP_GET, icon_handler);
-
         register_uri("/measurement_sample.jpg", HTTP_GET, measurement_sample_handler);
+#endif
+
+        register_uri("/icon.svg", HTTP_GET, icon_handler);
 
         register_uri("/api/rotate", HTTP_POST, rotate_handler);
 
@@ -2404,7 +2422,9 @@ esp_err_t http_server_init(void)
 
         register_uri("/api/config", HTTP_POST, config_handler);
 
+#if !CONFIG_RAMKA_OFFLINE
         register_uri("/api/trust-certificate", HTTP_POST, trust_certificate_handler);
+#endif
 
         register_uri("/api/config", HTTP_PATCH, config_handler);
 

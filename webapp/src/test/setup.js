@@ -1,6 +1,21 @@
 // Browser APIs jsdom lacks but Vuetify's components touch while mounting.
 // Node-environment tests have no window and skip all of this.
 if (typeof window !== "undefined") {
+  // Node 22+ can expose a broken `localStorage` when `--localstorage-file` is unset.
+  if (typeof localStorage?.clear !== "function") {
+    const store = new Map();
+    window.localStorage = {
+      getItem: (key) => (store.has(key) ? store.get(key) : null),
+      setItem: (key, value) => store.set(key, String(value)),
+      removeItem: (key) => store.delete(key),
+      clear: () => store.clear(),
+      key: (index) => [...store.keys()][index] ?? null,
+      get length() {
+        return store.size;
+      },
+    };
+  }
+
   class ResizeObserverStub {
     observe() {}
     unobserve() {}

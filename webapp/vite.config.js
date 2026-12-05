@@ -10,7 +10,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 // (http_server.c, wifi_provisioning.c) -- raw, the assets would waste
 // ~800 KB of the 3.5 MB app partition. The originals stay in the output so
 // `npm run preview` still serves the app.
-function gzipOutput(outDir) {
+function gzipOutput(outDir, mode) {
   return {
     name: "gzip-output",
     apply: "build",
@@ -22,18 +22,32 @@ function gzipOutput(outDir) {
           writeFileSync(`${path}.gz`, gzipSync(readFileSync(path), { level: 9 }));
         }
       }
-      checkEmbeddedFiles(outDir);
+      checkEmbeddedFiles(outDir, mode === "offline");
     },
   };
 }
+
+const WEBAPP_EMBED_OFFLINE = [
+  "index.html.gz",
+  "icon.svg.gz",
+  "assets/index.css.gz",
+  "assets/index.js.gz",
+];
+
+const WEBAPP_EMBED_FULL = [
+  ...WEBAPP_EMBED_OFFLINE,
+  "assets/index2.js.gz",
+  "assets/exif-reader.js.gz",
+  "assets/browser.js.gz",
+  "assets/__vite-browser-external.js.gz",
+];
 
 // The firmware embeds and serves the build output by name, so a chunk that
 // appears, disappears or is renamed (a dependency's module renamed, say)
 // breaks the firmware build or leaves the UI requesting a file the frame
 // doesn't have. Fail here, naming the difference, instead.
-function checkEmbeddedFiles(outDir) {
-  const cmake = readFileSync(resolve(__dirname, "../main/CMakeLists.txt"), "utf8");
-  const embedded = [...cmake.matchAll(/"webapp\/([^"]+\.gz)"/g)].map((m) => m[1]);
+function checkEmbeddedFiles(outDir, offlineBuild) {
+  const embedded = offlineBuild ? WEBAPP_EMBED_OFFLINE : WEBAPP_EMBED_FULL;
   const built = [
     ...readdirSync(outDir).filter((n) => n.endsWith(".gz")),
     ...readdirSync(resolve(outDir, "assets"))
@@ -76,14 +90,34 @@ function frameProxy(target) {
 
 const target = frameTarget();
 
-export default defineConfig({
+function offlineProductResolves(mode) {
+  if (mode !== "offline") return null;
+  const shell = resolve(__dirname, "src/views/MainAppOfflineShell.vue");
+  const router = resolve(__dirname, "src/router/index.offline.js");
+  return {
+    name: "ramka-offline-product-resolves",
+    enforce: "pre",
+    resolveId(source) {
+      if (source === "../views/MainApp.vue" || source.endsWith("views/MainApp.vue")) {
+        return shell;
+      }
+      if (source === "./router" || source === "./router/index.js" || source.endsWith("router/index.js")) {
+        return router;
+      }
+      return null;
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => ({
   plugins: [
+    offlineProductResolves(mode),
     vue(),
     vuetify({
       autoImport: true,
       styles: { configFile: "src/styles/settings.scss" },
     }),
-    gzipOutput(resolve(__dirname, "../main/webapp")),
+    gzipOutput(resolve(__dirname, "../main/webapp"), mode),
   ],
   build: {
     outDir: resolve(__dirname, "../main/webapp"),
@@ -112,4 +146,4 @@ export default defineConfig({
       allow: [resolve(__dirname, "..")],
     },
   },
-});
+}));

@@ -1,9 +1,12 @@
 import { defineConfig, mergeConfig } from "vitest/config";
 import viteConfig from "./vite.config.js";
 
+const resolvedViteConfig =
+  typeof viteConfig === "function" ? viteConfig({ mode: "test", command: "serve" }) : viteConfig;
+
 // Unit tests only: the Playwright specs under e2e/ run with `npm run test:e2e`.
 export default mergeConfig(
-  viteConfig,
+  resolvedViteConfig,
   defineConfig({
     test: {
       include: ["src/**/*.test.js"],

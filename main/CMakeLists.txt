@@ -96,12 +96,31 @@ if(NOT CONFIG_RAMKA_OFFLINE)
     list(APPEND PRIV_REQUIRES esp_https_ota)
 endif()
 
+set(WEBAPP_EMBED_CORE
+    "webapp/index.html.gz"
+    "webapp/icon.svg.gz"
+    "webapp/assets/index.css.gz"
+    "webapp/assets/index.js.gz"
+)
+
+set(WEBAPP_EMBED ${WEBAPP_EMBED_CORE})
+
+if(NOT CONFIG_RAMKA_OFFLINE)
+    list(APPEND WEBAPP_EMBED
+        "webapp/assets/index2.js.gz"
+        "webapp/assets/exif-reader.js.gz"
+        "webapp/assets/browser.js.gz"
+        "webapp/assets/__vite-browser-external.js.gz"
+        "resources/measurement_sample.jpg"
+    )
+endif()
+
 idf_component_register(
     SRCS ${SOURCES}
     INCLUDE_DIRS "."
     REQUIRES ""
-    PRIV_REQUIRES ${PRIV_REQUIRES} 
-    EMBED_FILES "webapp/index.html.gz" "webapp/icon.svg.gz" "webapp/assets/index.css.gz" "webapp/assets/index.js.gz" "webapp/assets/index2.js.gz" "webapp/assets/exif-reader.js.gz" "webapp/assets/browser.js.gz" "webapp/assets/__vite-browser-external.js.gz" "resources/measurement_sample.jpg"
+    PRIV_REQUIRES ${PRIV_REQUIRES}
+    EMBED_FILES ${WEBAPP_EMBED}
 )
 
 # Embed splash screen EPDGZ files (generated at build time by generate_splash.py)
