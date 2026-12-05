@@ -6,29 +6,16 @@ import path from "path";
 import os from "os";
 import http from "http";
 import { fileURLToPath } from "url";
-import { createCanvas } from "canvas";
 import FormData from "form-data";
-import {
-  generateThumbnail,
-  createPNG,
-  createEPDGZ,
-  getPreset,
-  getPresetNames,
-  getDefaultParams,
-} from "@aitjcize/epaper-image-convert";
-import { processImagePipeline } from "./utils.js";
+import { getPreset, getPresetNames } from "@aitjcize/epaper-image-convert";
 import { createImageServer } from "./server.js";
 import { loadDeviceConfig } from "./device-config.js";
+import { isImageFile, processImageFile } from "./pipeline-file.js";
+import { outputExtensionForFormat } from "./inbox-paths.js";
+import { applyPresetDefaults, buildProcessOptions } from "./cli-options.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-const THUMBNAIL_MAX_DIM = 400;
-
-// Get default parameters from the library
-const DEFAULT_PARAMS = {
-  ...getDefaultParams(),
-};
 
 // Fetch processing settings from device
 async function fetchDeviceSettings(host) {
@@ -487,96 +474,6 @@ function uploadToDeviceOnce(
   });
 }
 
-// BMP file writing (24-bit RGB format)
-function writeBMP(imageData, outputPath) {
-  const width = imageData.width;
-  const height = imageData.height;
-  const data = imageData.data;
-
-  // BMP header for 24-bit RGB
-  const fileHeaderSize = 14;
-  const infoHeaderSize = 40;
-  const headerSize = fileHeaderSize + infoHeaderSize;
-  const rowSize = Math.floor((width * 3 + 3) / 4) * 4; // 3 bytes per pixel, padded to multiple of 4
-  const imageSize = rowSize * height;
-  const fileSize = headerSize + imageSize;
-
-  const buffer = Buffer.alloc(fileSize);
-  let offset = 0;
-
-  // File header (14 bytes)
-  buffer.write("BM", offset);
-  offset += 2;
-  buffer.writeUInt32LE(fileSize, offset);
-  offset += 4;
-  buffer.writeUInt32LE(0, offset);
-  offset += 4; // Reserved
-  buffer.writeUInt32LE(headerSize, offset);
-  offset += 4;
-
-  // Info header (40 bytes)
-  buffer.writeUInt32LE(infoHeaderSize, offset);
-  offset += 4;
-  buffer.writeInt32LE(width, offset);
-  offset += 4;
-  buffer.writeInt32LE(height, offset);
-  offset += 4;
-  buffer.writeUInt16LE(1, offset);
-  offset += 2; // Planes
-  buffer.writeUInt16LE(24, offset);
-  offset += 2; // Bits per pixel (24-bit RGB)
-  buffer.writeUInt32LE(0, offset);
-  offset += 4; // Compression (none)
-  buffer.writeUInt32LE(imageSize, offset);
-  offset += 4;
-  buffer.writeInt32LE(2835, offset);
-  offset += 4; // X pixels per meter
-  buffer.writeInt32LE(2835, offset);
-  offset += 4; // Y pixels per meter
-  buffer.writeUInt32LE(0, offset);
-  offset += 4; // Colors used (0 = all colors)
-  buffer.writeUInt32LE(0, offset);
-  offset += 4; // Important colors
-
-  // Pixel data (bottom-up, left-to-right, BGR format)
-  for (let y = height - 1; y >= 0; y--) {
-    for (let x = 0; x < width; x++) {
-      const idx = (y * width + x) * 4;
-      const r = data[idx];
-      const g = data[idx + 1];
-      const b = data[idx + 2];
-
-      // Write BGR (BMP format)
-      buffer.writeUInt8(b, offset++);
-      buffer.writeUInt8(g, offset++);
-      buffer.writeUInt8(r, offset++);
-    }
-
-    // Padding to make row size multiple of 4
-    const padding = rowSize - width * 3;
-    for (let i = 0; i < padding; i++) {
-      buffer.writeUInt8(0, offset++);
-    }
-  }
-
-  fs.writeFileSync(outputPath, buffer);
-}
-
-// Check if file is an image
-function isImageFile(filename) {
-  const ext = path.extname(filename).toLowerCase();
-  return [
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".gif",
-    ".bmp",
-    ".webp",
-    ".heic",
-    ".heif",
-  ].includes(ext);
-}
-
 // Process all images in a folder structure (albums)
 async function processFolderStructure(
   inputDir,
@@ -632,7 +529,7 @@ async function processFolderStructure(
       const inputPath = path.join(albumInputPath, imageFile);
       const baseName = path.basename(imageFile, path.extname(imageFile));
       const fmt = options.format || "epdgz";
-      const ext = fmt === "bmp" ? ".bmp" : fmt === "png" ? ".png" : ".epdgz";
+      const ext = outputExtensionForFormat(fmt);
       const outputFile = path.join(albumOutputPath, `${baseName}${ext}`);
       const outputThumb = path.join(albumOutputPath, `${baseName}.jpg`);
 
@@ -680,78 +577,6 @@ async function processFolderStructure(
     console.log(`Total errors: ${totalErrors}`);
   }
   console.log(`Output directory: ${outputDir}`);
-}
-
-async function processImageFile(
-  inputPath,
-  outputBmp,
-  outputThumb,
-  processingOptions,
-  devicePalette = null,
-) {
-  console.log(`Processing: ${inputPath}`);
-
-  // Use shared processing pipeline with verbose logging (library handles parameter logging)
-  // Skip rotation when rendering measured palette for easier preview viewing
-  const { canvas, originalCanvas } = await processImagePipeline(
-    inputPath,
-    processingOptions,
-    processingOptions.displayWidth,
-    processingOptions.displayHeight,
-    devicePalette,
-    {
-      verbose: processingOptions.verbose || true,
-      autoOrient: processingOptions.autoOrient || false,
-      orientation: processingOptions.orientation || "landscape",
-      scaleMode: processingOptions.scaleMode || "cover",
-      backgroundColor: processingOptions.backgroundColor || "white",
-      usePerceivedOutput: processingOptions.usePerceivedOutput || false,
-      grayscale: processingOptions.grayscale || false,
-      grayLevels: processingOptions.grayLevels || 16,
-    },
-  );
-
-  const ctx = canvas.getContext("2d");
-  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-
-  // 5. Write output file
-  const format = processingOptions.format || "epdgz";
-  if (format === "epdgz") {
-    console.log(`  Writing EPDGZ: ${outputBmp}`);
-    const epdBuffer = await createEPDGZ(canvas, {
-      grayscale: processingOptions.grayscale || false,
-    });
-    fs.writeFileSync(outputBmp, epdBuffer);
-  } else if (format === "png") {
-    const outputPng = outputBmp.replace(/\.bmp$/, ".png");
-    console.log(`  Writing PNG: ${outputPng}`);
-    const pngBuffer = await createPNG(canvas);
-    fs.writeFileSync(outputPng, pngBuffer);
-  } else if (format === "bmp") {
-    console.log(`  Writing BMP: ${outputBmp}`);
-    writeBMP(imageData, outputBmp);
-  } else {
-    throw new Error(
-      `Unsupported format: ${format}. Use 'epdgz', 'png', or 'bmp'`,
-    );
-  }
-
-  // 6. Generate thumbnail if requested (from EXIF-corrected source, not processed image)
-  if (processingOptions.generateThumbnail && outputThumb) {
-    console.log(`  Generating thumbnail: ${outputThumb}`);
-
-    // Generate thumbnail from original source (clean, unprocessed)
-    const thumbCanvas = generateThumbnail(
-      originalCanvas,
-      THUMBNAIL_MAX_DIM,
-      createCanvas,
-    );
-
-    const buffer = thumbCanvas.toBuffer("image/jpeg", { quality: 0.8 });
-    fs.writeFileSync(outputThumb, buffer);
-  }
-
-  console.log(`Done!`);
 }
 
 // CLI setup
@@ -1059,152 +884,18 @@ program
         }
       }
 
-      // Apply preset values if not overridden by explicit options
       const presetName = options.preset || "balanced";
-      // presetParams is declared here, ensure no duplicate declaration below
-      const presetParams = getPreset(presetName) || {};
-
-      // Helper to set option if not defined, strictly checking undefined
-      // so that 0 is treated as a valid value
-      const setIfNotDefined = (key, value) => {
-        if (options[key] === undefined && value !== undefined) {
-          options[key] = value;
-        }
-      };
-
-      // Set defaults from preset
-      setIfNotDefined("exposure", presetParams.exposure);
-      setIfNotDefined("saturation", presetParams.saturation);
-      setIfNotDefined("toneMode", presetParams.toneMode);
-      setIfNotDefined("contrast", presetParams.contrast);
-      // CLI declares --scurve-strength etc., which Commander maps to
-      // options.scurveStrength. Write preset/default fallbacks into the same
-      // property so there's one source of truth per scurve parameter.
-      setIfNotDefined("scurveStrength", presetParams.strength);
-      setIfNotDefined("scurveShadow", presetParams.shadowBoost);
-      setIfNotDefined("scurveHighlight", presetParams.highlightCompress);
-      setIfNotDefined("scurveMidpoint", presetParams.midpoint);
-      setIfNotDefined("colorMethod", presetParams.colorMethod);
-      setIfNotDefined("ditherAlgorithm", presetParams.ditherAlgorithm);
-      setIfNotDefined(
-        "compressDynamicRange",
-        presetParams.compressDynamicRange,
-      );
-
-      // Set fallback defaults if still undefined (from global defaults)
-      const libraryDefaults = getDefaultParams();
-      setIfNotDefined("exposure", libraryDefaults.exposure);
-      setIfNotDefined("saturation", libraryDefaults.saturation);
-      setIfNotDefined("toneMode", libraryDefaults.toneMode);
-      setIfNotDefined("contrast", libraryDefaults.contrast);
-      setIfNotDefined("scurveStrength", libraryDefaults.strength);
-      setIfNotDefined("scurveShadow", libraryDefaults.shadowBoost);
-      setIfNotDefined("scurveHighlight", libraryDefaults.highlightCompress);
-      setIfNotDefined("scurveMidpoint", libraryDefaults.midpoint);
-      setIfNotDefined("colorMethod", libraryDefaults.colorMethod);
-      setIfNotDefined("ditherAlgorithm", libraryDefaults.ditherAlgorithm);
-      setIfNotDefined(
-        "compressDynamicRange",
-        libraryDefaults.compressDynamicRange,
-      );
+      const { presetParams } = applyPresetDefaults(options, presetName);
 
       if (!options.silent) {
         console.log(`Using preset: ${presetName}`);
       }
 
-      // Build processing options with priority: device settings > CLI options > preset > defaults
-      // When using device settings, they take full priority
-      // Otherwise: user CLI options override preset values, preset values override defaults
-      const processOptions = deviceSettings
-        ? {
-            generateThumbnail: true,
-            exposure: deviceSettings.exposure,
-            saturation: deviceSettings.saturation,
-            toneMode: deviceSettings.toneMode,
-            contrast: deviceSettings.contrast,
-            strength: deviceSettings.strength,
-            shadowBoost: deviceSettings.shadowBoost,
-            highlightCompress: deviceSettings.highlightCompress,
-            midpoint: deviceSettings.midpoint,
-            colorMethod: deviceSettings.colorMethod,
-            usePerceivedOutput: options.usePerceivedOutput || false,
-            ditherAlgorithm:
-              deviceSettings.ditherAlgorithm || options.ditherAlgorithm,
-            compressDynamicRange: deviceSettings.compressDynamicRange,
-            displayWidth: options.displayWidth,
-            displayHeight: options.displayHeight,
-            format: options.format,
-            autoOrient: options.autoOrient || false,
-            orientation: options.orientation || "landscape",
-            scaleMode: deviceSettings.scaleMode || options.scaleMode || "cover",
-            backgroundColor:
-              deviceSettings.backgroundColor ||
-              options.backgroundColor ||
-              "white",
-            grayscale: options.grayscale || false,
-            grayLevels: options.grayLevels || 16,
-          }
-        : {
-            generateThumbnail: true,
-            // User CLI options override preset values
-            exposure:
-              options.exposure ??
-              presetParams?.exposure ??
-              DEFAULT_PARAMS.exposure,
-            saturation:
-              options.saturation ??
-              presetParams?.saturation ??
-              DEFAULT_PARAMS.saturation,
-            toneMode:
-              options.toneMode ??
-              presetParams?.toneMode ??
-              DEFAULT_PARAMS.toneMode,
-            contrast:
-              options.contrast ??
-              presetParams?.contrast ??
-              DEFAULT_PARAMS.contrast,
-            // --scurve-* CLI flags land in options.scurve*; setIfNotDefined
-            // above filled in preset/library defaults on the same property.
-            // The output keys (strength etc.) match what the library reads.
-            strength:
-              options.scurveStrength ??
-              presetParams?.strength ??
-              DEFAULT_PARAMS.strength,
-            shadowBoost:
-              options.scurveShadow ??
-              presetParams?.shadowBoost ??
-              DEFAULT_PARAMS.shadowBoost,
-            highlightCompress:
-              options.scurveHighlight ??
-              presetParams?.highlightCompress ??
-              DEFAULT_PARAMS.highlightCompress,
-            midpoint:
-              options.scurveMidpoint ??
-              presetParams?.midpoint ??
-              DEFAULT_PARAMS.midpoint,
-            colorMethod:
-              options.colorMethod ??
-              presetParams?.colorMethod ??
-              DEFAULT_PARAMS.colorMethod,
-            usePerceivedOutput: options.usePerceivedOutput ?? false,
-            ditherAlgorithm:
-              options.ditherAlgorithm ??
-              presetParams?.ditherAlgorithm ??
-              DEFAULT_PARAMS.ditherAlgorithm,
-            compressDynamicRange:
-              options.compressDynamicRange ??
-              presetParams?.compressDynamicRange ??
-              DEFAULT_PARAMS.compressDynamicRange,
-            displayWidth: options.displayWidth,
-            displayHeight: options.displayHeight,
-            format: options.format,
-            autoOrient: options.autoOrient || false,
-            orientation: options.orientation || "landscape",
-            scaleMode: options.scaleMode || "cover",
-            backgroundColor: options.backgroundColor || "white",
-            grayscale: options.grayscale || false,
-            grayLevels: options.grayLevels || 16,
-          };
+      const processOptions = buildProcessOptions(
+        options,
+        deviceSettings,
+        presetParams,
+      );
 
       // Check if --serve mode is enabled
       if (options.serve) {

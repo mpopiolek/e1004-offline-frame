@@ -53,6 +53,9 @@
   },
   "files": [
     "cli.js",
+    "cli-options.js",
+    "inbox-paths.js",
+    "pipeline-file.js",
     "utils.js",
     "server.js",
     "device-config.js",
