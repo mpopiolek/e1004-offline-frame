@@ -35,6 +35,24 @@ target_include_directories(cjson PUBLIC ${cjson_SOURCE_DIR})
 enable_testing()
 include(GoogleTest)
 
+# POST_BUILD discovery runs each gtest binary while MSBuild links. AppLocker /
+# Defender often blocks that, leaving CTest entries as *_NOT_BUILT. Discover at
+# `ctest` time on Windows instead (CMake 3.18+).
+if(WIN32)
+  set(RAMKA_GTEST_DISCOVER_ARGS DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 120)
+else()
+  set(RAMKA_GTEST_DISCOVER_ARGS DISCOVERY_TIMEOUT 5)
+endif()
+
+function(ramka_gtest_discover target)
+  cmake_parse_arguments(R "" "" "PROPERTIES" ${ARGN})
+  if(R_PROPERTIES)
+    gtest_discover_tests(${target} ${RAMKA_GTEST_DISCOVER_ARGS} PROPERTIES ${R_PROPERTIES})
+  else()
+    gtest_discover_tests(${target} ${RAMKA_GTEST_DISCOVER_ARGS})
+  endif()
+endfunction()
+
 # A firmware module built against the ESP-IDF stubs in stubs/, with cJSON and
 # the platform fakes (error names, mutexes, esp_timer) linked in.
 function(firmware_test name)
@@ -54,9 +72,9 @@ function(firmware_test name)
   endif()
   target_link_libraries(${name} GTest::gtest_main cjson ${T_LIBS})
   if(T_PROPERTIES)
-    gtest_discover_tests(${name} PROPERTIES ${T_PROPERTIES})
+    ramka_gtest_discover(${name} PROPERTIES ${T_PROPERTIES})
   else()
-    gtest_discover_tests(${name})
+    ramka_gtest_discover(${name})
   endif()
 endfunction()
 
@@ -250,20 +268,54 @@ target_include_directories(
 )
 
 # Discover tests
-gtest_discover_tests(cron_test)
-gtest_discover_tests(wake_schedule_test)
-gtest_discover_tests(http_auth_test)
-gtest_discover_tests(network_backoff_test)
-gtest_discover_tests(image_pick_test)
-gtest_discover_tests(crash_record_test)
-gtest_discover_tests(epaper_row_test)
-gtest_discover_tests(wifi_retry_test)
-gtest_discover_tests(jpeg_header_test)
-gtest_discover_tests(rtc_clock_test)
+ramka_gtest_discover(cron_test)
+ramka_gtest_discover(wake_schedule_test)
+ramka_gtest_discover(http_auth_test)
+ramka_gtest_discover(network_backoff_test)
+ramka_gtest_discover(image_pick_test)
+ramka_gtest_discover(crash_record_test)
+ramka_gtest_discover(epaper_row_test)
+ramka_gtest_discover(wifi_retry_test)
+ramka_gtest_discover(jpeg_header_test)
+ramka_gtest_discover(rtc_clock_test)
 
 # On-device image pipeline characterization tests (host build of
 # main/image_processor.c against ESP-IDF stubs + system libpng)
-find_package(PNG REQUIRED)
+find_package(PNG QUIET)
+if(NOT PNG_FOUND)
+  message(STATUS "System libpng not found; fetching zlib and libpng for host tests")
+  FetchContent_Declare(
+    ramka_zlib
+    GIT_REPOSITORY https://github.com/madler/zlib.git
+    GIT_TAG v1.3.1
+  )
+  set(ZLIB_COMPAT ON CACHE BOOL "" FORCE)
+  set(SKIP_INSTALL_ALL ON CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(ramka_zlib)
+  if(TARGET zlibstatic AND NOT TARGET ZLIB::ZLIB)
+    add_library(ZLIB::ZLIB ALIAS zlibstatic)
+  endif()
+
+  FetchContent_Declare(
+    ramka_libpng
+    GIT_REPOSITORY https://github.com/glennrp/libpng.git
+    GIT_TAG v1.6.43
+  )
+  set(PNG_SHARED OFF CACHE BOOL "" FORCE)
+  set(PNG_STATIC ON CACHE BOOL "" FORCE)
+  set(PNG_TESTS OFF CACHE BOOL "" FORCE)
+  set(PNG_BUILD_ZLIB OFF CACHE BOOL "" FORCE)
+  set(ZLIB_INCLUDE_DIR "${ramka_zlib_SOURCE_DIR}" "${ramka_zlib_BINARY_DIR}" CACHE PATH "" FORCE)
+  set(ZLIB_LIBRARY zlibstatic CACHE STRING "" FORCE)
+  FetchContent_MakeAvailable(ramka_libpng)
+  if(TARGET png_static AND NOT TARGET PNG::PNG)
+    add_library(PNG::PNG ALIAS png_static)
+  endif()
+endif()
+
+if(UNIX)
+  set(RAMKA_HOST_MATH_LIB m)
+endif()
 
 add_executable(
   image_pipeline_test
@@ -290,10 +342,10 @@ target_link_libraries(
   GTest::gtest_main
   cjson
   PNG::PNG
-  m
+  ${RAMKA_HOST_MATH_LIB}
 )
 
-gtest_discover_tests(image_pipeline_test)
+ramka_gtest_discover(image_pipeline_test)
 
 # .current.* / thumbnail lifecycle tests for the shared display flow.
 # FS_MOUNT_POINT is redirected to a local directory so the tests exercise
@@ -331,11 +383,11 @@ target_link_libraries(
   GTest::gtest_main
   cjson
   PNG::PNG
-  m
+  ${RAMKA_HOST_MATH_LIB}
 )
 
 # Every test shares pf_storage/ in the build dir; never run two at once
-gtest_discover_tests(display_flow_test PROPERTIES RESOURCE_LOCK pf_storage)
+ramka_gtest_discover(display_flow_test PROPERTIES RESOURCE_LOCK pf_storage)
 
 # Host/Origin guard against DNS rebinding and cross-site writes
 add_executable(
@@ -355,7 +407,7 @@ target_include_directories(
   ${CMAKE_CURRENT_SOURCE_DIR}
   ${CMAKE_CURRENT_SOURCE_DIR}/../main
 )
-gtest_discover_tests(request_guard_test)
+ramka_gtest_discover(request_guard_test)
 
 # Album names stay inside the images folder
 add_executable(
@@ -375,7 +427,7 @@ target_include_directories(
   ${CMAKE_CURRENT_SOURCE_DIR}
   ${CMAKE_CURRENT_SOURCE_DIR}/../main
 )
-gtest_discover_tests(album_name_test)
+ramka_gtest_discover(album_name_test)
 
 # Small pure helpers: remote config keys, same-server URLs, versions, Wi-Fi QR
 add_executable(
@@ -398,7 +450,7 @@ target_include_directories(
   ${CMAKE_CURRENT_SOURCE_DIR}
   ${CMAKE_CURRENT_SOURCE_DIR}/../main
 )
-gtest_discover_tests(small_helpers_test)
+ramka_gtest_discover(small_helpers_test)
 
 # Upload request bodies: multipart parser, raw body, names and paths
 firmware_test(
@@ -503,7 +555,7 @@ firmware_test(
           ../main/jpeg_header.c
           stubs/esp_stubs.c stubs/fake_display_manager.c stubs/fake_config_manager.c
           stubs/fake_processing_settings.c
-  LIBS PNG::PNG m
+  LIBS PNG::PNG ${RAMKA_HOST_MATH_LIB}
 )
 
 # Album image routes: serving with fallbacks, thumbnail names, request body

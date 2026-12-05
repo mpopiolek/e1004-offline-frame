@@ -384,19 +384,19 @@ README PL, aktualizacja wymagań, instrukcja process-cli pod 1200×1600, checkli
 
 #### Automatyczne
 
-- [ ] 2.1 `make test-host`
+- [x] 2.1 `make test-host`
 - [x] 2.2 `make test-process-cli`
 
 #### Ręczne
 
-- [ ] 2.3 Timer wake: log bez init WiFi; rotacja `.epdgz`
+- [x] 2.3 Timer wake: log bez init WiFi; rotacja `.epdgz`
 
 ### Faza 3: Firmware — cold boot / interactive path (offline)
 
 #### Automatyczne
 
-- [ ] 3.1 `make test-host`
-- [ ] 3.2 `make test-webapp` (jeśli dotknięte flagi w tej fazie)
+- [x] 3.1 `make test-host`
+- [x] 3.2 `make test-webapp` (jeśli dotknięte flagi w tej fazie)
 
 #### Ręczne
 

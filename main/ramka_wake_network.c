@@ -23,3 +23,12 @@ bool ramka_rotation_fetches_url(rotation_mode_t mode)
     return mode == ROTATION_MODE_URL;
 #endif
 }
+
+bool ramka_cold_boot_uses_network(void)
+{
+#if CONFIG_RAMKA_OFFLINE
+    return false;
+#else
+    return true;
+#endif
+}

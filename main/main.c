@@ -797,7 +797,9 @@ void app_main(void)
                 ESP_LOGW(TAG,
                          "External RTC holds local time from older firmware; "
                          "syncing SNTP to rewrite it in UTC");
+#if !CONFIG_RAMKA_OFFLINE
                 periodic_tasks_force_run(SNTP_TASK_NAME);
+#endif
             }
             struct tm external_timeinfo;
             localtime_r(&external_time, &external_timeinfo);
@@ -820,10 +822,16 @@ void app_main(void)
 
     // If external RTC failed or invalid, force SNTP sync (don't trust internal RTC)
     if (!time_restored) {
+#if CONFIG_RAMKA_OFFLINE
+        ESP_LOGW(TAG,
+                 "External RTC unavailable/invalid; timed rotation may be less accurate until "
+                 "RTC is set");
+#else
         ESP_LOGW(TAG,
                  "External RTC unavailable/invalid, will force SNTP sync after WiFi connection");
         // Force SNTP sync to run on next periodic_tasks_check_and_run()
         periodic_tasks_force_run(SNTP_TASK_NAME);
+#endif
     }
 
     // One boot-time anchor for log correlation, whatever the source. On
@@ -883,13 +891,28 @@ void app_main(void)
         break;
 
     case WAKEUP_SOURCE_BOOT_BUTTON:
-        ESP_LOGI(TAG, "BOOT button wakeup detected - starting WiFi and HTTP server");
+        if (ramka_cold_boot_uses_network()) {
+            ESP_LOGI(TAG, "BOOT button wakeup detected - starting WiFi and HTTP server");
+        } else {
+            ESP_LOGI(TAG, "BOOT button wakeup detected - interactive offline mode");
+        }
         // Continue with normal initialization
         break;
 
     default:
         // Cold boot or other wakeup - continue with normal initialization
         break;
+    }
+
+    if (!ramka_cold_boot_uses_network()) {
+        ESP_LOGI(TAG, "Offline build: skipping WiFi provisioning and HTTP server");
+        xTaskCreate(button_task, "button_task", 8192, NULL, 5, NULL);
+        ESP_LOGI(TAG, "PhotoFrame started successfully (offline)");
+        esp_err_t rotated = trigger_image_rotation(ROTATION_TRIGGER_SCHEDULE);
+        if (rotated != ESP_OK) {
+            ESP_LOGW(TAG, "Initial SD rotation skipped: %s", esp_err_to_name(rotated));
+        }
+        return;
     }
 
     ESP_ERROR_CHECK(wifi_manager_init());

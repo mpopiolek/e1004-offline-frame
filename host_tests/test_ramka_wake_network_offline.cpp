@@ -16,3 +16,8 @@ TEST(RamkaWakeNetworkOffline, NeverFetchesUrl)
     EXPECT_FALSE(ramka_rotation_fetches_url(ROTATION_MODE_URL));
     EXPECT_FALSE(ramka_rotation_fetches_url(ROTATION_MODE_STORAGE));
 }
+
+TEST(RamkaWakeNetworkOffline, ColdBootSkipsNetworkStack)
+{
+    EXPECT_FALSE(ramka_cold_boot_uses_network());
+}

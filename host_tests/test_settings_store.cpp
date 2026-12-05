@@ -71,7 +71,12 @@ class ProcessingSettingsTest : public ::testing::Test
 std::string ReadFixture(const char *name)
 {
     std::string path = __FILE__;
-    path = path.substr(0, path.find_last_of('/')) + "/fixtures/" + name;
+    const auto slash = path.find_last_of("/\\");
+    if (slash != std::string::npos) {
+        path.resize(slash);
+    }
+    path += "/fixtures/";
+    path += name;
     std::ifstream in(path);
     EXPECT_TRUE(in.good()) << path;
     std::stringstream ss;

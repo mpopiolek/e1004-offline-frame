@@ -40,4 +40,9 @@ TEST(RamkaWakeNetwork, OnlineStorageDoesNotFetch)
     EXPECT_FALSE(ramka_rotation_fetches_url(ROTATION_MODE_STORAGE));
 }
 
+TEST(RamkaWakeNetwork, ColdBootUsesNetworkStack)
+{
+    EXPECT_TRUE(ramka_cold_boot_uses_network());
+}
+
 }  // namespace

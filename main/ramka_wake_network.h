@@ -18,4 +18,10 @@ bool ramka_wake_needs_wifi(rotation_mode_t mode, bool ha_configured, bool update
  */
 bool ramka_rotation_fetches_url(rotation_mode_t mode);
 
+/**
+ * Whether an interactive cold boot (USB power-on, BOOT-button wake) should
+ * bring up WiFi, provisioning, and the HTTP config server.
+ */
+bool ramka_cold_boot_uses_network(void);
+
 #endif
