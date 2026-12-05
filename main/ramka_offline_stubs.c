@@ -1,11 +1,13 @@
 // No-op replacements for network-only modules when CONFIG_RAMKA_OFFLINE is on.
-// Real implementations live in ha_integration.c, ota_manager.c, and cert_pin.c.
+// Real implementations live in ha_integration.c, ota_manager.c, cert_pin.c,
+// and http_server.c.
 
 #include <stdio.h>
 
 #include "cert_pin.h"
 #include "esp_err.h"
 #include "ha_integration.h"
+#include "http_server.h"
 #include "ota_manager.h"
 bool ha_is_configured(void)
 {
@@ -130,3 +132,15 @@ esp_err_t cert_pin_accept_any(void *conf)
     (void) conf;
     return ESP_OK;
 }
+
+esp_err_t http_server_init(void)
+{
+    return ESP_ERR_NOT_SUPPORTED;
+}
+
+esp_err_t http_server_stop(void)
+{
+    return ESP_OK;
+}
+
+void http_server_set_ready(void) {}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isRamkaLanBuild, isRamkaOfflineBuild } from "./ramkaBuildMode.js";
+import { isOfflineProductBuild, isRamkaLanBuild, isRamkaOfflineBuild } from "./ramkaBuildMode.js";
 
 describe("ramka product build flags", () => {
   it("is offline only when the env value is the string true", () => {
@@ -26,5 +26,13 @@ describe("ramka product build flags", () => {
     }
     expect(isRamkaOfflineBuild(rawOffline)).toBe(rawOffline === "true");
     expect(isRamkaLanBuild(rawLan)).toBe(rawLan === "true");
+  });
+
+  it("treats Vite mode offline or VITE_RAMKA_OFFLINE=true as the product slim build", () => {
+    expect(isOfflineProductBuild("production", undefined)).toBe(false);
+    expect(isOfflineProductBuild("production", "false")).toBe(false);
+    expect(isOfflineProductBuild("production", "true")).toBe(true);
+    expect(isOfflineProductBuild("offline", undefined)).toBe(true);
+    expect(isOfflineProductBuild("offline", "false")).toBe(true);
   });
 });

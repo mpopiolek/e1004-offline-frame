@@ -417,7 +417,7 @@ README PL, aktualizacja wymagań, instrukcja process-cli pod 1200×1600, checkli
 
 #### Automatyczne
 
-- [x] 5.1 `make test-host`, `make test-webapp`, `make test-process-cli`, `make format-check`
+- [x] 5.1 `make test-host`, `make test-webapp`, `make test-process-cli`, `make format-check` — a4b8619
 
 #### Ręczne
 

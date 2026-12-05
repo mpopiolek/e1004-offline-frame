@@ -56,6 +56,7 @@ static const char *TAG = "main";
 // callback above the definition can use it too).
 static void log_wall_clock(const char *label);
 
+#if !CONFIG_RAMKA_OFFLINE
 // Set (from the lwIP task) when SNTP actually applies a fresh time. The
 // periodic sync below waits on this rather than on "is the clock already set",
 // because on a timer wake the retained RTC clock is already a valid (but
@@ -66,6 +67,7 @@ static void sntp_time_sync_notification(struct timeval *tv)
 {
     s_sntp_time_applied = true;
 }
+#endif
 
 // Whether the external RTC was last written by this firmware, as UTC. Unset on
 // a frame updated from firmware that wrote local time (see rtc_clock.h).
@@ -93,6 +95,7 @@ static void rtc_mark_written_as_utc(void)
     nvs_close(nvs_handle);
 }
 
+#if !CONFIG_RAMKA_OFFLINE
 // Periodic callback for SNTP sync
 static esp_err_t sntp_sync_periodic_callback(void)
 {
@@ -143,8 +146,9 @@ static esp_err_t sntp_sync_periodic_callback(void)
 
     return ESP_OK;
 }
+#endif
 
-// Connect to the saved network. wifi_manager_connect() itself is bounded (it
+// Connect to the saved network. wifi_manager_connect() itself is bounded (it)
 // runs out of attempts or WIFI_CONNECT_TIMEOUT_MS), so there is nothing left to
 // wait for once it returns. ESP_FAIL means the AP kept rejecting the
 // credentials; ESP_ERR_TIMEOUT that it could not be reached, and the caller
@@ -351,6 +355,7 @@ static void button_task(void *arg)
 
     bool current_boot_state, current_key_state;
     uint32_t key_press_time = 0;
+    bool boot_hold_handled = false;
 
     while (1) {
         if (BOARD_HAL_WAKEUP_KEY != GPIO_NUM_NC) {
@@ -359,11 +364,17 @@ static void button_task(void *arg)
             // Handle BOOT button
             if (current_boot_state == 0 && last_boot_state == 1) {
                 boot_press_time = xTaskGetTickCount();
-            } else if (current_boot_state == 0 && last_boot_state == 0 &&
+                boot_hold_handled = false;
+            } else if (current_boot_state == 0 && last_boot_state == 0 && !boot_hold_handled &&
                        (xTaskGetTickCount() - boot_press_time) * portTICK_PERIOD_MS >=
                            WIFI_SETUP_HOLD_MS) {
+#if CONFIG_RAMKA_OFFLINE
+                ESP_LOGI(TAG, "Wake key held - WiFi setup is not used in this offline build");
+                boot_hold_handled = true;
+#else
                 // Held: open Wi-Fi setup now, without waiting for the release
                 forget_wifi_and_reprovision();
+#endif
             } else if (current_boot_state == 1 && last_boot_state == 0) {
                 uint32_t duration = (xTaskGetTickCount() - boot_press_time) * portTICK_PERIOD_MS;
 
@@ -844,10 +855,12 @@ void app_main(void)
     ESP_LOGI(TAG, "Initializing periodic tasks...");
     ESP_ERROR_CHECK(periodic_tasks_init());
 
+#if !CONFIG_RAMKA_OFFLINE
     // Register SNTP sync as a daily task
     ESP_ERROR_CHECK(
         periodic_tasks_register(SNTP_TASK_NAME, sntp_sync_periodic_callback, 24 * 60 * 60));
     ESP_LOGI(TAG, "Registered SNTP sync as daily task");
+#endif
 
     ESP_ERROR_CHECK(image_processor_init());
 

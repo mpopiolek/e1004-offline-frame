@@ -1073,6 +1073,10 @@ bool config_manager_clear_ca_cert_der_if_unchanged(uint32_t generation)
 
 void config_manager_set_access_token(const char *token)
 {
+#if CONFIG_RAMKA_OFFLINE
+    (void) token;
+    return;
+#else
     if (token == NULL) {
         return;
     }
@@ -1088,10 +1092,15 @@ void config_manager_set_access_token(const char *token)
     }
 
     ESP_LOGI(TAG, "Access token set (length: %zu)", strlen(access_token));
+#endif
 }
 const char *config_manager_get_access_token(void)
 {
+#if CONFIG_RAMKA_OFFLINE
+    return "";
+#else
     return access_token;
+#endif
 }
 
 esp_err_t config_manager_set_http_password(const char *password)
@@ -1133,6 +1142,10 @@ const char *config_manager_get_http_password(void)
 
 void config_manager_set_http_header_key(const char *key)
 {
+#if CONFIG_RAMKA_OFFLINE
+    (void) key;
+    return;
+#else
     if (key == NULL) {
         return;
     }
@@ -1148,14 +1161,23 @@ void config_manager_set_http_header_key(const char *key)
     }
 
     ESP_LOGI(TAG, "HTTP header key set to: %s", http_header_key);
+#endif
 }
 const char *config_manager_get_http_header_key(void)
 {
+#if CONFIG_RAMKA_OFFLINE
+    return "";
+#else
     return http_header_key;
+#endif
 }
 
 void config_manager_set_http_header_value(const char *value)
 {
+#if CONFIG_RAMKA_OFFLINE
+    (void) value;
+    return;
+#else
     if (value == NULL) {
         return;
     }
@@ -1171,10 +1193,15 @@ void config_manager_set_http_header_value(const char *value)
     }
 
     ESP_LOGI(TAG, "HTTP header value set (length: %zu)", strlen(http_header_value));
+#endif
 }
 const char *config_manager_get_http_header_value(void)
 {
+#if CONFIG_RAMKA_OFFLINE
+    return "";
+#else
     return http_header_value;
+#endif
 }
 
 void config_manager_set_save_downloaded_images(bool enabled)

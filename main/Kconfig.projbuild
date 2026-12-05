@@ -2,7 +2,7 @@ menu "Ramka product mode"
 
     config RAMKA_OFFLINE
         bool "Offline SD-only product (no URL/HA/network OTA)"
-        default n
+        default y
         help
             Firmware for a picture frame that rotates images from SD or internal
             storage without fetching URLs, Home Assistant, or HTTPS OTA.

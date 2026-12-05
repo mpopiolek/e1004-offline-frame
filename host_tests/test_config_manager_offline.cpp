@@ -91,6 +91,9 @@ TEST_F(ConfigManagerOfflineTest, IgnoresSavedUrlHaAiAndUpdate)
     config_manager_set_openai_api_key("sk");
     config_manager_set_google_api_key("gk");
     config_manager_set_auto_update(true);
+    config_manager_set_access_token("tok");
+    config_manager_set_http_header_key("X-Auth");
+    config_manager_set_http_header_value("secret");
 
     EXPECT_EQ(config_manager_get_rotation_mode(), ROTATION_MODE_STORAGE);
     EXPECT_STREQ(config_manager_get_image_url(), "");
@@ -98,6 +101,9 @@ TEST_F(ConfigManagerOfflineTest, IgnoresSavedUrlHaAiAndUpdate)
     EXPECT_STREQ(config_manager_get_openai_api_key(), "");
     EXPECT_STREQ(config_manager_get_google_api_key(), "");
     EXPECT_FALSE(config_manager_get_auto_update());
+    EXPECT_STREQ(config_manager_get_access_token(), "");
+    EXPECT_STREQ(config_manager_get_http_header_key(), "");
+    EXPECT_STREQ(config_manager_get_http_header_value(), "");
 
     std::string stored_url;
     uint8_t stored_mode = 0xFF;

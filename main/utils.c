@@ -9,7 +9,6 @@
 
 #include "board_hal.h"
 #include "cJSON.h"
-#include "cert_pin.h"
 #include "color_palette.h"
 #include "config.h"
 #include "config_manager.h"
@@ -18,30 +17,35 @@
 #include "display_flow.h"
 #include "display_manager.h"
 #include "esp_app_desc.h"
-#include "esp_crt_bundle.h"
-#include "esp_http_client.h"
 #include "esp_log.h"
 #include "esp_mac.h"
-#include "esp_netif.h"
 #include "esp_random.h"
 #include "esp_timer.h"
-#include "esp_tls.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "http_auth.h"
 #include "image_processor.h"
-#include "mbedtls/x509.h"
 #include "mdns_service.h"
 #include "nvs.h"
 #include "periodic_tasks.h"
 #include "power_manager.h"
 #include "processing_settings.h"
 #include "ramka_wake_network.h"
-#include "remote_config.h"
+#include "sdkconfig.h"
 #include "storage.h"
+#include "wifi_manager.h"
+
+#if !CONFIG_RAMKA_OFFLINE
+#include "cert_pin.h"
+#include "esp_crt_bundle.h"
+#include "esp_http_client.h"
+#include "esp_netif.h"
+#include "esp_tls.h"
+#include "mbedtls/x509.h"
+#include "remote_config.h"
 #include "tls_error.h"
 #include "url_util.h"
-#include "wifi_manager.h"
+#endif
 
 static const char *TAG = "utils";
 
@@ -113,6 +117,7 @@ int utils_get_post_rotate_wait_sec(void)
     return post_rotate_wait_sec;
 }
 
+#if !CONFIG_RAMKA_OFFLINE
 // Context for HTTP event handler
 typedef struct {
     FILE *file;
@@ -1104,6 +1109,7 @@ esp_err_t fetch_and_display_image_from_url(const char *url, rotation_trigger_t t
     free(etag);
     return shown;
 }
+#endif
 
 const char *rotation_trigger_name(rotation_trigger_t trigger)
 {
@@ -1120,6 +1126,11 @@ const char *rotation_trigger_name(rotation_trigger_t trigger)
 
 esp_err_t trigger_image_rotation(rotation_trigger_t trigger)
 {
+#if CONFIG_RAMKA_OFFLINE
+    (void) trigger;
+    display_manager_rotate_from_storage();
+    return ESP_OK;
+#else
     rotation_mode_t rotation_mode = config_manager_get_rotation_mode();
     esp_err_t result = ESP_OK;
 
@@ -1151,6 +1162,7 @@ esp_err_t trigger_image_rotation(rotation_trigger_t trigger)
     }
 
     return result;
+#endif
 }
 
 cJSON *create_battery_json(void)

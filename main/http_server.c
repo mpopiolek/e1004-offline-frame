@@ -1345,10 +1345,18 @@ static esp_err_t config_handler(httpd_req_t *req)
         if (fetch_error && strlen(fetch_error) > 0) {
             cJSON_AddStringToObject(root, "last_fetch_error", fetch_error);
         }
-#endif
 
         const char *access_token = config_manager_get_access_token();
         cJSON_AddStringToObject(root, "access_token", access_token ? access_token : "");
+
+        const char *http_header_key = config_manager_get_http_header_key();
+        cJSON_AddStringToObject(root, "http_header_key", http_header_key ? http_header_key : "");
+
+        const char *http_header_value = config_manager_get_http_header_value();
+        cJSON_AddStringToObject(root, "http_header_value",
+                                http_header_value ? http_header_value : "");
+#endif
+
         // The HTTP API password is the one secret this endpoint does NOT
         // return. It is the credential guarding this very endpoint, so
         // serving it here would be circular -- anyone who reaches /api/config
@@ -1359,13 +1367,6 @@ static esp_err_t config_handler(httpd_req_t *req)
         // authentication off this endpoint exposes far more than that anyway.)
         const char *http_password = config_manager_get_http_password();
         cJSON_AddBoolToObject(root, "http_auth_enabled", http_password && http_password[0] != '\0');
-
-        const char *http_header_key = config_manager_get_http_header_key();
-        cJSON_AddStringToObject(root, "http_header_key", http_header_key ? http_header_key : "");
-
-        const char *http_header_value = config_manager_get_http_header_value();
-        cJSON_AddStringToObject(root, "http_header_value",
-                                http_header_value ? http_header_value : "");
 
 #if !CONFIG_RAMKA_OFFLINE
         cJSON_AddBoolToObject(root, "save_downloaded_images",

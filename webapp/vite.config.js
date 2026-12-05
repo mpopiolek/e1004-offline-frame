@@ -4,6 +4,7 @@ import vuetify from "vite-plugin-vuetify";
 import { resolve } from "path";
 import { gzipSync } from "node:zlib";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { isOfflineProductBuild } from "./src/utils/ramkaBuildMode.js";
 
 // The firmware embeds only the .gz files (main/CMakeLists.txt EMBED_FILES)
 // and serves the stored bytes verbatim with Content-Encoding: gzip
@@ -22,7 +23,7 @@ function gzipOutput(outDir, mode) {
           writeFileSync(`${path}.gz`, gzipSync(readFileSync(path), { level: 9 }));
         }
       }
-      checkEmbeddedFiles(outDir, mode === "offline");
+      checkEmbeddedFiles(outDir, isOfflineProductBuild(mode));
     },
   };
 }
@@ -91,7 +92,7 @@ function frameProxy(target) {
 const target = frameTarget();
 
 function offlineProductResolves(mode) {
-  if (mode !== "offline") return null;
+  if (!isOfflineProductBuild(mode)) return null;
   const shell = resolve(__dirname, "src/views/MainAppOfflineShell.vue");
   const router = resolve(__dirname, "src/router/index.offline.js");
   return {

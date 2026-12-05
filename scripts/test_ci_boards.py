@@ -46,6 +46,12 @@ class TestCiBoards(unittest.TestCase):
         )
         self.assertEqual(out.stdout.strip(), "seeedstudio_reterminal_e1004")
 
+    def test_build_py_default_board_matches_fork_ci(self):
+        from ci_boards import CI_BOARD_IDS
+
+        source = (ROOT / "build.py").read_text(encoding="utf-8")
+        self.assertIn(f'default="{CI_BOARD_IDS[0]}"', source)
+
 
 if __name__ == "__main__":
     unittest.main()

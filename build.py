@@ -142,8 +142,8 @@ def main():
     parser.add_argument(
         "--board",
         choices=BOARDS,
-        default="waveshare_photopainter_73",
-        help="Board type to build",
+        default="seeedstudio_reterminal_e1004",
+        help="Board type to build (fork default: reTerminal E1004)",
     )
     parser.add_argument(
         "--fullclean",

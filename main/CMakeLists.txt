@@ -11,7 +11,6 @@ set(SOURCES_CORE
     "display_manager.c"
     "dns_server.c"
     "hostname.c"
-    "http_server.c"
     "image_pick.c"
     "image_processor.c"
     "image_routes.c"
@@ -51,6 +50,7 @@ set(SOURCES_CORE
 set(SOURCES_NETWORK
     "cert_pin.c"
     "ha_integration.c"
+    "http_server.c"
     "ota_manager.c"
 )
 
@@ -73,7 +73,6 @@ set(PRIV_REQUIRES
     esp_app_format
     esp_driver_gpio
     esp_event
-    esp_http_client
     esp_http_server
     esp-tls
     esp_netif
@@ -93,7 +92,7 @@ set(PRIV_REQUIRES
 )
 
 if(NOT CONFIG_RAMKA_OFFLINE)
-    list(APPEND PRIV_REQUIRES esp_https_ota)
+    list(APPEND PRIV_REQUIRES esp_https_ota esp_http_client)
 endif()
 
 set(WEBAPP_EMBED_CORE

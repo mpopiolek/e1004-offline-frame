@@ -5,6 +5,7 @@
 
 #include "cJSON.h"
 #include "esp_err.h"
+#include "sdkconfig.h"
 
 // Apply config values from a parsed cJSON object.
 // Handles all config fields including side effects (WiFi, mDNS, timers, etc.).
@@ -47,6 +48,7 @@ typedef enum {
 // Header value for a trigger: "schedule", "rotate_button" or "api"
 const char *rotation_trigger_name(rotation_trigger_t trigger);
 
+#if !CONFIG_RAMKA_OFFLINE
 // Fetch an image from URL, process it, and show it on the display. PNG and
 // JPEG sources stream straight to the panel; EPDGZ and BMP sources are saved
 // to a file (moved into the Downloads album when enabled) and displayed from
@@ -56,6 +58,7 @@ const char *rotation_trigger_name(rotation_trigger_t trigger);
 // caller doesn't care.
 esp_err_t fetch_and_display_image_from_url(const char *url, rotation_trigger_t trigger,
                                            bool *not_modified);
+#endif
 
 // Trigger image rotation based on configured rotation mode
 // Handles both URL and SD card rotation modes. `trigger` says what asked for
