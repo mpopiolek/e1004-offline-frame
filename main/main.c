@@ -279,6 +279,7 @@ static void startup_online_work(void)
         nvs_close(nvs_handle);
     }
 
+#if !CONFIG_RAMKA_LAN
     // Notify HA that device is online (HA will poll for all data via REST API).
     // This is the always-on / cold-boot path, so the rotation-gate response
     // isn't used here; an install queued in HA is.
@@ -293,6 +294,7 @@ static void startup_online_work(void)
     } else {
         ota_check_for_update_automatic();
     }
+#endif
 }
 
 // The network keeps rejecting the saved password: say so on the panel, once a
@@ -399,7 +401,7 @@ static void button_task(void *arg)
                     ESP_LOGI(TAG, "Key button pressed, triggering rotation");
                     power_manager_reset_sleep_timer();
                     trigger_image_rotation(ROTATION_TRIGGER_ROTATE_BUTTON);
-#if !CONFIG_RAMKA_OFFLINE
+#if !CONFIG_RAMKA_OFFLINE && !CONFIG_RAMKA_LAN
                     ha_notify_update();
 #endif
                 }
@@ -426,7 +428,7 @@ static void button_task(void *arg)
                     ESP_LOGI(TAG, "Clear button pressed, clearing display");
                     power_manager_reset_sleep_timer();
                     display_manager_clear();
-#if !CONFIG_RAMKA_OFFLINE
+#if !CONFIG_RAMKA_OFFLINE && !CONFIG_RAMKA_LAN
                     ha_notify_update();
 #endif
                 }
@@ -442,7 +444,7 @@ static void button_task(void *arg)
 // both the pre-rotation HA path and the post-rotation config-sync window can
 // call it freely without tracking who started it. (Deep sleep reboots the app,
 // so the guard resets each wake.)
-#if !CONFIG_RAMKA_OFFLINE
+#if !CONFIG_RAMKA_OFFLINE && !CONFIG_RAMKA_LAN
 static void ensure_http_server_running(void)
 {
     static bool started = false;
@@ -478,14 +480,14 @@ static void log_wall_clock(const char *label)
 void deep_sleep_wake_main(wakeup_source_t wakeup_src)
 {
     bool is_button_wake = (wakeup_src == WAKEUP_SOURCE_ROTATE_BUTTON);
-#if !CONFIG_RAMKA_OFFLINE
+#if !CONFIG_RAMKA_OFFLINE && !CONFIG_RAMKA_LAN
     // An automatic update waits until after the rotation, and an install
     // finished during this wake takes effect with its deep sleep
     ota_defer_to_wake();
 #endif
     // Check rotation mode and HA configuration
     rotation_mode_t rotation_mode = config_manager_get_rotation_mode();
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     bool ha_configured = false;
     (void) rotation_mode;
     (void) ha_configured;
@@ -509,7 +511,7 @@ void deep_sleep_wake_main(wakeup_source_t wakeup_src)
         // Won't reach here after sleep
     }
 
-#if !CONFIG_RAMKA_OFFLINE
+#if !CONFIG_RAMKA_OFFLINE && !CONFIG_RAMKA_LAN
     // A frame that updates itself needs the network for its daily check, even
     // when nothing else on this wake does
     bool update_check_due = config_manager_get_auto_update() && ota_should_check_daily();
@@ -565,7 +567,7 @@ void deep_sleep_wake_main(wakeup_source_t wakeup_src)
         // Won't reach here after sleep
     }
 
-#if !CONFIG_RAMKA_OFFLINE
+#if !CONFIG_RAMKA_OFFLINE && !CONFIG_RAMKA_LAN
     // Whether this wake should actually rotate. Home Assistant can veto a
     // scheduled rotation (e.g. nobody home / night) via the notify response.
     bool should_rotate = true;
@@ -640,7 +642,7 @@ void deep_sleep_wake_main(wakeup_source_t wakeup_src)
     rotation_trigger_t trigger =
         is_button_wake ? ROTATION_TRIGGER_ROTATE_BUTTON : ROTATION_TRIGGER_SCHEDULE;
     esp_err_t rotated = trigger_image_rotation(trigger);
-#if !CONFIG_RAMKA_OFFLINE
+#if !CONFIG_RAMKA_OFFLINE && !CONFIG_RAMKA_LAN
     power_manager_record_network_wake(rotated == ESP_OK);
     // Only crashes count against a firmware on trial, so getting through the
     // rotation -- picture shown, unchanged or not fetched -- is what proves it
@@ -872,7 +874,9 @@ void app_main(void)
 
     ESP_ERROR_CHECK(power_manager_init());
 
+#if !CONFIG_RAMKA_LAN
     ESP_ERROR_CHECK(ota_manager_init());
+#endif
 
     ESP_ERROR_CHECK(album_manager_init());
 

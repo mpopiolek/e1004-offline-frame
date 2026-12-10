@@ -3,7 +3,7 @@ change_id: ramka-lan-mode-b
 title: Tryb B LAN na E1004 (WiFi + panel lokalny)
 status: implementing
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-10
 archived_at: null
 ---
 

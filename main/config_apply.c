@@ -349,7 +349,7 @@ esp_err_t apply_config_from_json(cJSON *root, bool from_remote)
         }
     }
 
-#if !CONFIG_RAMKA_OFFLINE
+#if !CONFIG_RAMKA_OFFLINE && !CONFIG_RAMKA_LAN
     // Takes effect at the next daily update check
     item = cJSON_GetObjectItem(root, "auto_update");
     if (item && cJSON_IsBool(item)) {
@@ -399,7 +399,7 @@ esp_err_t apply_config_from_json(cJSON *root, bool from_remote)
         config_manager_set_sd_rotation_mode(mode);
     }
 
-#if !CONFIG_RAMKA_OFFLINE
+#if !CONFIG_RAMKA_OFFLINE && !CONFIG_RAMKA_LAN
     // Auto Rotate - URL (with auto-pinning)
     item = cJSON_GetObjectItem(root, "image_url");
     if (item && cJSON_IsString(item)) {
@@ -464,7 +464,7 @@ esp_err_t apply_config_from_json(cJSON *root, bool from_remote)
         }
     }
 
-#if !CONFIG_RAMKA_OFFLINE
+#if !CONFIG_RAMKA_OFFLINE && !CONFIG_RAMKA_LAN
     item = cJSON_GetObjectItem(root, "http_header_key");
     if (item && cJSON_IsString(item)) {
         config_manager_set_http_header_key(cJSON_GetStringValue(item));

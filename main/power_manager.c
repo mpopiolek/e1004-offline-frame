@@ -128,7 +128,7 @@ static void rotation_timer_task(void *arg)
                 ESP_LOGI(TAG, "Active rotation triggered (%s)", reason);
 
                 trigger_image_rotation(ROTATION_TRIGGER_SCHEDULE);
-#if !CONFIG_RAMKA_OFFLINE
+#if !CONFIG_RAMKA_OFFLINE && !CONFIG_RAMKA_LAN
                 ha_notify_update();
 #endif
 
@@ -423,7 +423,7 @@ void power_manager_enter_sleep(void)
     // uninitialized network stack, resetting the device into normal-init with no
     // rotation (#105). wifi_manager_is_connected() reads a static bool, so it is
     // safe to call before WiFi init.
-#if !CONFIG_RAMKA_OFFLINE
+#if !CONFIG_RAMKA_OFFLINE && !CONFIG_RAMKA_LAN
     if (wifi_manager_is_connected()) {
         ha_notify_offline();
     }

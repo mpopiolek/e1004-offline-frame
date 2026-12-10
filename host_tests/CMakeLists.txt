@@ -605,10 +605,25 @@ firmware_test(
   DEFINES CONFIG_RAMKA_OFFLINE=1
 )
 
+# LAN product: same inactive URL / HA / AI contract as offline
+firmware_test(
+  config_manager_lan_test
+  SOURCES test_config_manager_offline.cpp ../main/config_manager.c ../main/cron.c stubs/fake_nvs.cpp
+          stubs/fake_storage.c
+  DEFINES CONFIG_RAMKA_OFFLINE=0 CONFIG_RAMKA_LAN=1
+)
+
+firmware_test(
+  config_apply_lan_test
+  SOURCES test_config_apply_offline.cpp ../main/config_apply.c ../main/config_manager.c ../main/cron.c
+          ../main/remote_config.c stubs/fake_nvs.cpp stubs/fake_storage.c
+  DEFINES CONFIG_RAMKA_OFFLINE=0 CONFIG_RAMKA_LAN=1
+)
+
 # MSVC has no POSIX headers the firmware sources include. Linux/macOS CI does
 # not take this path.
 if(MSVC)
-  foreach(t config_apply_test config_apply_offline_test)
+  foreach(t config_apply_test config_apply_offline_test config_apply_lan_test)
     target_include_directories(${t} BEFORE PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc)
   endforeach()
 endif()

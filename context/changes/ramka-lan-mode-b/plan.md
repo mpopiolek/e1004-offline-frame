@@ -148,22 +148,22 @@ Wprowadzić makro pomocnicze (np. `CONFIG_RAMKA_LAN_PRODUCT`) lub konsekwentne u
 
 #### Automatyczne
 
-- [x] 1.1 `make test-host`
-- [x] 1.2 `make format-check`
+- [x] 1.1 `make test-host` — dc2d9b1
+- [x] 1.2 `make format-check` — dc2d9b1
 
 #### Ręczne
 
-- [x] 1.3 Kompilacja firmware z overlay LAN
+- [x] 1.3 Kompilacja firmware z overlay LAN — dc2d9b1
 
 ### Faza 2
 
 #### Automatyczne
 
-- [ ] 2.1 `make test-host`
+- [x] 2.1 `make test-host`
 
 #### Ręczne
 
-- [ ] 2.2 Cold boot LAN bez HA/OTA w logu
+- [x] 2.2 Cold boot LAN bez HA/OTA w logu
 
 ### Faza 3
 

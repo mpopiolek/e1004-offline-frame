@@ -174,9 +174,10 @@ esp_err_t config_manager_init(void)
 
     // Without a saved rotation mode: local storage where the board has
     // persistent storage, the image URL where it doesn't (storage mode has
-    // nothing to rotate there, and can't be selected). Offline builds always
-    // use storage, including boards whose only store is internal flash.
-#if CONFIG_RAMKA_OFFLINE
+    // nothing to rotate there, and can't be selected). Offline and LAN product
+    // builds always use storage, including boards whose only store is internal
+    // flash.
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     rotation_mode = ROTATION_MODE_STORAGE;
 #else
     rotation_mode = storage_has_persistent_storage() ? ROTATION_MODE_STORAGE : ROTATION_MODE_URL;
@@ -275,7 +276,7 @@ esp_err_t config_manager_init(void)
         if (nvs_get_u8(nvs_handle, NVS_AUTO_UPDATE_KEY, &stored_auto_update) == ESP_OK) {
             auto_update = (stored_auto_update != 0);
         }
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
         auto_update = false;
 #endif
         ESP_LOGI(TAG, "Automatic firmware updates: %s", auto_update ? "on" : "off");
@@ -314,10 +315,10 @@ esp_err_t config_manager_init(void)
 
         uint8_t stored_mode = ROTATION_MODE_URL;  // Default fallback
         if (nvs_get_u8(nvs_handle, NVS_ROTATION_MODE_KEY, &stored_mode) == ESP_OK) {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
             (void) stored_mode;
             rotation_mode = ROTATION_MODE_STORAGE;
-            ESP_LOGI(TAG, "Offline build: ignoring saved rotation mode, using storage");
+            ESP_LOGI(TAG, "Ignoring saved rotation mode, using storage");
 #else
             rotation_mode = (rotation_mode_t) stored_mode;
             ESP_LOGI(TAG, "Loaded rotation mode from NVS: %s",
@@ -326,7 +327,7 @@ esp_err_t config_manager_init(void)
         } else if (storage_has_persistent_storage()) {
             ESP_LOGI(TAG, "No rotation mode in NVS, using default for persistent storage: storage");
         } else {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
             ESP_LOGI(TAG, "No rotation mode in NVS, offline build uses storage");
 #else
             ESP_LOGI(TAG, "No rotation mode in NVS, using default for no-storage: url");
@@ -350,7 +351,7 @@ esp_err_t config_manager_init(void)
         // Auto Rotate - URL, Home Assistant and AI keys. An offline build
         // leaves them inactive so a frame that used to fetch a URL does not
         // keep doing it. The NVS entries stay until the owner clears them.
-#if !CONFIG_RAMKA_OFFLINE
+#if !CONFIG_RAMKA_OFFLINE && !CONFIG_RAMKA_LAN
         size_t url_len = IMAGE_URL_MAX_LEN;
         if (nvs_get_str(nvs_handle, NVS_IMAGE_URL_KEY, image_url, &url_len) == ESP_OK) {
             ESP_LOGI(TAG, "Loaded image URL from NVS: %s", image_url);
@@ -734,7 +735,7 @@ int config_manager_get_display_rotation_deg(void)
 
 void config_manager_set_auto_update(bool enabled)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     (void) enabled;
     return;
 #else
@@ -753,7 +754,7 @@ void config_manager_set_auto_update(bool enabled)
 
 bool config_manager_get_auto_update(void)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     return false;
 #else
     return auto_update;
@@ -883,9 +884,9 @@ int config_manager_get_compiled_cron_rules(cron_rule_t *out, int max)
 
 void config_manager_set_rotation_mode(rotation_mode_t mode)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     if (mode != ROTATION_MODE_STORAGE) {
-        ESP_LOGW(TAG, "Offline build keeps rotation mode storage");
+        ESP_LOGW(TAG, "This product build keeps rotation mode storage");
         return;
     }
 #else
@@ -909,7 +910,7 @@ void config_manager_set_rotation_mode(rotation_mode_t mode)
 
 rotation_mode_t config_manager_get_rotation_mode(void)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     return ROTATION_MODE_STORAGE;
 #else
     return rotation_mode;
@@ -962,7 +963,7 @@ int32_t config_manager_get_last_index(void)
 
 void config_manager_set_image_url(const char *url)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     (void) url;
     return;
 #else
@@ -992,7 +993,7 @@ void config_manager_set_image_url(const char *url)
 }
 const char *config_manager_get_image_url(void)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     return "";
 #else
     return image_url;
@@ -1073,7 +1074,7 @@ bool config_manager_clear_ca_cert_der_if_unchanged(uint32_t generation)
 
 void config_manager_set_access_token(const char *token)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     (void) token;
     return;
 #else
@@ -1096,7 +1097,7 @@ void config_manager_set_access_token(const char *token)
 }
 const char *config_manager_get_access_token(void)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     return "";
 #else
     return access_token;
@@ -1142,7 +1143,7 @@ const char *config_manager_get_http_password(void)
 
 void config_manager_set_http_header_key(const char *key)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     (void) key;
     return;
 #else
@@ -1165,7 +1166,7 @@ void config_manager_set_http_header_key(const char *key)
 }
 const char *config_manager_get_http_header_key(void)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     return "";
 #else
     return http_header_key;
@@ -1174,7 +1175,7 @@ const char *config_manager_get_http_header_key(void)
 
 void config_manager_set_http_header_value(const char *value)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     (void) value;
     return;
 #else
@@ -1197,7 +1198,7 @@ void config_manager_set_http_header_value(const char *value)
 }
 const char *config_manager_get_http_header_value(void)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     return "";
 #else
     return http_header_value;
@@ -1258,7 +1259,7 @@ const char *config_manager_get_image_etag(void)
 
 void config_manager_set_ha_url(const char *url)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     (void) url;
     return;
 #else
@@ -1287,7 +1288,7 @@ void config_manager_set_ha_url(const char *url)
 }
 const char *config_manager_get_ha_url(void)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     return "";
 #else
     return ha_url;
@@ -1300,7 +1301,7 @@ const char *config_manager_get_ha_url(void)
 
 void config_manager_set_openai_api_key(const char *key)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     (void) key;
     return;
 #else
@@ -1324,7 +1325,7 @@ void config_manager_set_openai_api_key(const char *key)
 
 const char *config_manager_get_openai_api_key(void)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     return "";
 #else
     return openai_api_key;
@@ -1333,7 +1334,7 @@ const char *config_manager_get_openai_api_key(void)
 
 void config_manager_set_google_api_key(const char *key)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     (void) key;
     return;
 #else
@@ -1357,7 +1358,7 @@ void config_manager_set_google_api_key(const char *key)
 
 const char *config_manager_get_google_api_key(void)
 {
-#if CONFIG_RAMKA_OFFLINE
+#if CONFIG_RAMKA_OFFLINE || CONFIG_RAMKA_LAN
     return "";
 #else
     return google_api_key;
