@@ -190,8 +190,8 @@ Wprowadzić makro pomocnicze (np. `CONFIG_RAMKA_LAN_PRODUCT`) lub konsekwentne u
 
 #### Automatyczne
 
-- [x] 5.1 pełny zestaw testów CI lokalnie
+- [x] 5.1 pełny zestaw testów CI lokalnie — aef453c
 
 #### Ręczne
 
-- [x] 5.2-LAN Akceptacja na E1004
+- [x] 5.2-LAN Akceptacja na E1004 — aef453c
