@@ -159,11 +159,11 @@ Wprowadzić makro pomocnicze (np. `CONFIG_RAMKA_LAN_PRODUCT`) lub konsekwentne u
 
 #### Automatyczne
 
-- [x] 2.1 `make test-host`
+- [x] 2.1 `make test-host` — 8688437
 
 #### Ręczne
 
-- [x] 2.2 Cold boot LAN bez HA/OTA w logu
+- [x] 2.2 Cold boot LAN bez HA/OTA w logu — 8688437
 
 ### Faza 3
 
@@ -173,7 +173,7 @@ Wprowadzić makro pomocnicze (np. `CONFIG_RAMKA_LAN_PRODUCT`) lub konsekwentne u
 
 #### Ręczne
 
-- [ ] 3.3 Upload + config API w LAN
+- [x] 3.3 Upload + config API w LAN
 
 ### Faza 4
 

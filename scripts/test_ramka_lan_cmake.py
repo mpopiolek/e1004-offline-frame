@@ -54,6 +54,106 @@ class TestRamkaLanCmake(unittest.TestCase):
             self.assertIn(src, network)
 
 
+class TestRamkaLanHttpSurface(unittest.TestCase):
+    """Cloud HTTP routes in http_server.c follow ramka_http_surface.h."""
+
+    CLOUD_URIS = (
+        '"/api/trust-certificate"',
+        '"/api/ota/status"',
+        '"/api/ota/check"',
+        '"/api/ota/update"',
+    )
+    LOCAL_URIS = (
+        '"/api/rotate"',
+        '"/api/config"',
+        '"/api/upload"',
+        '"/api/albums"',
+        '"/api/images"',
+        '"/api/display"',
+    )
+    CLOUD_FIELDS = (
+        '"auto_update"',
+        '"image_url"',
+        '"ha_url"',
+        '"openai_api_key"',
+        '"google_api_key"',
+        '"save_downloaded_images"',
+    )
+
+    def setUp(self):
+        self.lines = (
+            (ROOT / "main" / "http_server.c").read_text(encoding="utf-8").splitlines()
+        )
+
+    def _stack_at(self, index):
+        stack = []
+        for line in self.lines[:index]:
+            stripped = line.strip()
+            if stripped.startswith("#if"):
+                stack.append(stripped)
+            elif stripped.startswith("#elif") or stripped.startswith("#else"):
+                if stack:
+                    stack[-1] = stripped
+            elif stripped.startswith("#endif"):
+                if stack:
+                    stack.pop()
+        return stack
+
+    def _lines_with(self, needle):
+        return [i for i, line in enumerate(self.lines) if needle in line]
+
+    def test_server_includes_the_surface_header(self):
+        self.assertTrue(self._lines_with('#include "ramka_http_surface.h"'))
+
+    def test_cloud_routes_sit_under_the_cloud_guard(self):
+        for uri in self.CLOUD_URIS:
+            hits = self._lines_with(f"register_uri({uri}")
+            self.assertTrue(hits, uri)
+            for index in hits:
+                stack = self._stack_at(index)
+                self.assertTrue(
+                    any("RAMKA_HTTP_CLOUD_ROUTES" in guard for guard in stack),
+                    f"{uri} guard stack: {stack}",
+                )
+
+    def test_local_routes_stay_outside_the_cloud_guard(self):
+        for uri in self.LOCAL_URIS:
+            hits = self._lines_with(f"register_uri({uri}")
+            self.assertTrue(hits, uri)
+            for index in hits:
+                stack = self._stack_at(index)
+                self.assertFalse(
+                    any("RAMKA_HTTP_CLOUD_ROUTES" in guard for guard in stack),
+                    f"{uri} guard stack: {stack}",
+                )
+
+    def test_cloud_config_fields_sit_under_the_cloud_guard(self):
+        for field in self.CLOUD_FIELDS:
+            hits = self._lines_with(field)
+            self.assertTrue(hits, field)
+            for index in hits:
+                stack = self._stack_at(index)
+                self.assertTrue(
+                    any("RAMKA_HTTP_CLOUD_ROUTES" in guard for guard in stack),
+                    f"{field} guard stack: {stack}",
+                )
+
+    def test_ha_notify_from_handlers_is_cloud_only(self):
+        hits = self._lines_with("ha_notify_update()")
+        self.assertGreaterEqual(len(hits), 1)
+        for index in hits:
+            stack = self._stack_at(index)
+            self.assertTrue(any("RAMKA_HTTP_CLOUD_ROUTES" in guard for guard in stack))
+
+    def test_local_config_still_reports_storage_rotation(self):
+        hits = self._lines_with(
+            'cJSON_AddStringToObject(root, "rotation_mode", "storage")'
+        )
+        self.assertEqual(len(hits), 1)
+        stack = self._stack_at(hits[0])
+        self.assertFalse(any("RAMKA_HTTP_CLOUD_ROUTES" in guard for guard in stack))
+
+
 class TestRamkaLanKconfig(unittest.TestCase):
     def test_lan_depends_on_not_offline(self):
         text = KCONFIG.read_text(encoding="utf-8")

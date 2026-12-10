@@ -1,6 +1,9 @@
 // No-op replacements for cloud modules when CONFIG_RAMKA_OFFLINE or
 // CONFIG_RAMKA_LAN is on. Real implementations live in ha_integration.c,
-// ota_manager.c, cert_pin.c, and (offline only) http_server.c.
+// ota_manager.c, and cert_pin.c. The HTTP server is stubbed only for offline;
+// the LAN product links http_server.c and omits the cloud routes itself
+// (see ramka_http_surface.h). These HA / OTA / cert-pin symbols stay, because
+// main.c and power_manager.c still call them.
 
 #include <stdio.h>
 
@@ -125,7 +128,7 @@ esp_err_t cert_pin_fetch_and_store(const char *url, char *err_out, size_t err_ou
 {
     (void) url;
     if (err_out != NULL && err_out_len > 0) {
-        const char *msg = "Certificate pinning disabled in offline build";
+        const char *msg = "Certificate pinning disabled in this product build";
         snprintf(err_out, err_out_len, "%s", msg);
     }
     return ESP_ERR_NOT_SUPPORTED;

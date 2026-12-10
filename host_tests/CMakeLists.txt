@@ -583,6 +583,34 @@ firmware_test(
   DEFINES CONFIG_RAMKA_OFFLINE=0 CONFIG_RAMKA_LAN=1
 )
 
+# HTTP surface: local routes in LAN and upstream; cloud routes only upstream
+firmware_test(ramka_http_surface_test SOURCES test_ramka_http_surface.cpp)
+
+firmware_test(
+  ramka_http_surface_offline_test
+  SOURCES test_ramka_http_surface.cpp
+  DEFINES CONFIG_RAMKA_OFFLINE=1
+)
+
+firmware_test(
+  ramka_http_surface_lan_test
+  SOURCES test_ramka_http_surface.cpp
+  DEFINES CONFIG_RAMKA_OFFLINE=0 CONFIG_RAMKA_LAN=1
+)
+
+# HA / OTA / cert-pin stubs. Offline also stubs the HTTP server; LAN must not.
+firmware_test(
+  ramka_offline_stubs_offline_test
+  SOURCES test_ramka_offline_stubs.cpp ../main/ramka_offline_stubs.c
+  DEFINES CONFIG_RAMKA_OFFLINE=1
+)
+
+firmware_test(
+  ramka_offline_stubs_lan_test
+  SOURCES test_ramka_offline_stubs.cpp ../main/ramka_offline_stubs.c
+  DEFINES CONFIG_RAMKA_OFFLINE=0 CONFIG_RAMKA_LAN=1
+)
+
 # Offline build: a saved network failure must not skip a storage rotation slot
 firmware_test(
   wake_policy_offline_test

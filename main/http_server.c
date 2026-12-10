@@ -14,7 +14,6 @@
 #include "album_name.h"
 #include "board_hal.h"
 #include "cJSON.h"
-#include "cert_pin.h"
 #include "color_palette.h"
 #include "config.h"
 #include "config_manager.h"
@@ -32,24 +31,29 @@
 #include "esp_vfs.h"
 #include "esp_vfs_fat.h"
 #include "freertos/task.h"
-#include "ha_integration.h"
 #include "http_auth.h"
 #include "http_upload.h"
 #include "image_processor.h"
 #include "image_routes.h"
 #include "lwip/sockets.h"
 #include "nvs_flash.h"
-#include "ota_manager.h"
 #include "panel_store.h"
 #include "periodic_tasks.h"
 #include "power_manager.h"
 #include "processing_settings.h"
+#include "ramka_http_surface.h"
 #include "request_guard.h"
 #include "sdcard.h"
 #include "sdkconfig.h"
 #include "storage.h"
 #include "utils.h"
 #include "wifi_manager.h"
+
+#if RAMKA_HTTP_CLOUD_ROUTES
+#include "cert_pin.h"
+#include "ha_integration.h"
+#include "ota_manager.h"
+#endif
 
 #ifndef MIN
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -501,7 +505,7 @@ static esp_err_t display_received_image(httpd_req_t *req, const char *image_path
         }
     }
 
-#if !CONFIG_RAMKA_OFFLINE
+#if RAMKA_HTTP_CLOUD_ROUTES
     ha_notify_update();
 #endif
     return send_display_success(req);
@@ -918,7 +922,7 @@ static esp_err_t display_image_handler(httpd_req_t *req)
         return ESP_FAIL;
     }
 
-#if !CONFIG_RAMKA_OFFLINE
+#if RAMKA_HTTP_CLOUD_ROUTES
     ha_notify_update();
 #endif
 
@@ -1100,7 +1104,7 @@ static esp_err_t rotate_handler(httpd_req_t *req)
         // hasn't recorded already; on any other wake there is no backoff.
         power_manager_record_network_wake(true);
     }
-#if !CONFIG_RAMKA_OFFLINE
+#if RAMKA_HTTP_CLOUD_ROUTES
     ha_notify_update();
 #endif
 
@@ -1235,7 +1239,7 @@ static esp_err_t crash_clear_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
-#if !CONFIG_RAMKA_OFFLINE
+#if RAMKA_HTTP_CLOUD_ROUTES
 // Re-runs the trust decision for the current image URL. Saving an unchanged
 // URL does nothing, so this is the way to accept a self-signed server's new
 // certificate.
@@ -1305,7 +1309,7 @@ static esp_err_t config_handler(httpd_req_t *req)
                                                                                       : "portrait");
         cJSON_AddNumberToObject(root, "display_rotation_deg",
                                 config_manager_get_display_rotation_deg());
-#if !CONFIG_RAMKA_OFFLINE
+#if RAMKA_HTTP_CLOUD_ROUTES
         cJSON_AddBoolToObject(root, "auto_update", config_manager_get_auto_update());
 #endif
 
@@ -1328,7 +1332,7 @@ static esp_err_t config_handler(httpd_req_t *req)
                                     ? "sequential"
                                     : "random");
 
-#if !CONFIG_RAMKA_OFFLINE
+#if RAMKA_HTTP_CLOUD_ROUTES
         const char *rotation_mode_str = "storage";
         rotation_mode_t rm = config_manager_get_rotation_mode();
         if (rm == ROTATION_MODE_URL)
@@ -1368,7 +1372,7 @@ static esp_err_t config_handler(httpd_req_t *req)
         const char *http_password = config_manager_get_http_password();
         cJSON_AddBoolToObject(root, "http_auth_enabled", http_password && http_password[0] != '\0');
 
-#if !CONFIG_RAMKA_OFFLINE
+#if RAMKA_HTTP_CLOUD_ROUTES
         cJSON_AddBoolToObject(root, "save_downloaded_images",
                               config_manager_get_save_downloaded_images());
 
@@ -1874,7 +1878,7 @@ static esp_err_t system_info_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
-#if !CONFIG_RAMKA_OFFLINE
+#if RAMKA_HTTP_CLOUD_ROUTES
 static esp_err_t ota_status_handler(httpd_req_t *req)
 {
     ota_status_t status;
@@ -2423,7 +2427,7 @@ esp_err_t http_server_init(void)
 
         register_uri("/api/config", HTTP_POST, config_handler);
 
-#if !CONFIG_RAMKA_OFFLINE
+#if RAMKA_HTTP_CLOUD_ROUTES
         register_uri("/api/trust-certificate", HTTP_POST, trust_certificate_handler);
 #endif
 
@@ -2447,7 +2451,7 @@ esp_err_t http_server_init(void)
 
         register_uri("/api/time/sync", HTTP_POST, time_sync_handler);
 
-#if !CONFIG_RAMKA_OFFLINE
+#if RAMKA_HTTP_CLOUD_ROUTES
         register_uri("/api/ota/status", HTTP_GET, ota_status_handler);
 
         register_uri("/api/ota/check", HTTP_POST, ota_check_handler);
