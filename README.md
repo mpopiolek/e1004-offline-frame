@@ -9,7 +9,7 @@ Lokalna ramka e-paper bez zależności od internetu:
 - albumy i rotacja z karty SD (pliki **`.epdgz`** przygotowane na PC)
 - przyciski, deep sleep, bateria / USB
 - bez URL, Home Assistant, AI i OTA przez sieć w domyślnym buildzie (`CONFIG_RAMKA_OFFLINE=y`)
-- opcjonalny tryb LAN (panel WWW) - na później (`CONFIG_RAMKA_LAN`)
+- opcjonalny tryb B (LAN: WiFi, panel WWW, upload) jako **osobny** flash (`CONFIG_RAMKA_LAN`); nie zastępuje domyślnego buildu offline
 
 **Surowe JPG z telefonu nie wrzucasz na kartę** - firmware w tym forku nie dekoduje dużych JPEG z SD w MVP. Konwersja odbywa się na komputerze (`photoframe-process` / `process-cli`).
 
@@ -20,7 +20,23 @@ Lokalna ramka e-paper bez zależności od internetu:
 - Zbuduj: `./build.py --board seeedstudio_reterminal_e1004` (wymaga ESP-IDF v6+; szczegóły w [docs/DEV.md](docs/DEV.md)).
 - Wgraj po USB (`idf.py -p PORT flash`) lub web flasherem.
 
-Domyślny build tej płytki ustawia tryb offline i odchudzoną webappę.
+Domyślny build tej płytki ustawia tryb offline i odchudzoną webappę. CI buduje tylko ten obraz.
+
+#### Tryb B (LAN) - osobny obraz
+
+Nie zmienia domyślnego buildu. `--fullclean` jest potrzebny przy przełączaniu profilu w istniejącym katalogu `build/` (stary `sdkconfig` nie wczytuje nowego overlay sam).
+
+```bash
+./build.py --board seeedstudio_reterminal_e1004 --product lan --fullclean
+```
+
+Windows: `python build.py --board seeedstudio_reterminal_e1004 --product lan --fullclean`.
+
+Overlay: `boards/sdkconfig.defaults.seeedstudio_reterminal_e1004.lan` (`CONFIG_RAMKA_OFFLINE=n`, `CONFIG_RAMKA_LAN=y`). Webapp: `npm run build:lan`.
+
+W tym obrazie: provisioning WiFi (kod QR i captive portal albo `wifi.txt` w katalogu głównym magazynu), panel WWW, galeria i upload, rotacja `.epdgz` z karty SD. Bez URL, Home Assistant, AI i OTA przez sieć.
+
+Wgranie binarki z ostatniego buildu: `idf.py -p PORT flash`. Powrót do trybu A: komenda z punktu 1 plus `--fullclean`. Szczegóły: [docs/DEV.md](docs/DEV.md).
 
 ### 2. Zdjęcia na PC
 

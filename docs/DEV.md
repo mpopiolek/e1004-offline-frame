@@ -55,7 +55,13 @@ cd ..
 ./build.py --board seeedstudio_reterminal_e1003
 
 # Build for Seeed Studio reTerminal E1004 (13.3" 6-color e-paper)
+# Default product on this board: offline (tryb A). CI builds this image only.
 ./build.py --board seeedstudio_reterminal_e1004
+
+# Mode B (LAN) for E1004 only — a second image, not a replacement for the
+# command above. --fullclean is required when switching product in an existing
+# build tree: an old sdkconfig is not regenerated from the new defaults.
+./build.py --board seeedstudio_reterminal_e1004 --product lan --fullclean
 
 # M5Stack M5Paper v1.0/v1.1 (4.7" 16-level grayscale, ESP32 — not S3)
 ./build.py --board m5stack_m5paper_v11
@@ -115,15 +121,26 @@ Firmware Kconfig symbols in **Component config → Ramka product mode** (`main/K
 
 | Symbol | Purpose |
 |--------|---------|
-| `CONFIG_RAMKA_OFFLINE` | SD-only frame: no URL fetch, Home Assistant, or HTTPS OTA. `build.py` for **reTerminal E1004** sets this via `boards/sdkconfig.defaults.seeedstudio_reterminal_e1004`. Offline builds omit `ota_manager.c`, `ha_integration.c`, and `cert_pin.c`, and do not link `esp_https_ota`. |
-| `CONFIG_RAMKA_LAN` | Future LAN panel (WiFi provisioning, HTTP UI). Requires `CONFIG_RAMKA_OFFLINE` off. |
+| `CONFIG_RAMKA_OFFLINE` | SD-only frame: no URL fetch, Home Assistant, or HTTPS OTA. The default E1004 build sets this via `boards/sdkconfig.defaults.seeedstudio_reterminal_e1004`. Offline builds omit `ota_manager.c`, `ha_integration.c`, and `cert_pin.c`, and do not link `esp_https_ota`. |
+| `CONFIG_RAMKA_LAN` | Mode B on E1004: WiFi provisioning, HTTP UI, gallery upload, SD rotation of `.epdgz`. No URL fetch, Home Assistant, AI, or HTTPS OTA. Requires `CONFIG_RAMKA_OFFLINE` off. Not the default and not built in CI. |
 
 Webapp build flags (Vite `import.meta.env`):
 
 | Env var | When set |
 |---------|----------|
 | `VITE_RAMKA_OFFLINE=true` | `npm run build:offline` or `build.py --board seeedstudio_reterminal_e1004` (webapp step). Omits URL/HA/AI/OTA settings UI and shrinks the embedded gzip bundle (~77 kB `index.js.gz` vs ~206 kB full). |
-| `VITE_RAMKA_LAN=true` | `npm run build:lan` (`.env.lan`) for future LAN bundles. |
+| `VITE_RAMKA_LAN=true` | `npm run build:lan` (`.env.lan`), run by `build.py --product lan`. Local panels and gallery stay; URL/HA/AI/OTA UI stays hidden. |
+
+**Mode B (LAN) build and flash (E1004 only).** `./build.py --product lan` builds the LAN webapp and appends `boards/sdkconfig.defaults.seeedstudio_reterminal_e1004.lan` after the board defaults. That overlay sets `CONFIG_RAMKA_OFFLINE=n` and `CONFIG_RAMKA_LAN=y`. A normal E1004 build does not load it.
+
+```bash
+./build.py --board seeedstudio_reterminal_e1004 --product lan --fullclean
+idf.py -p PORT flash
+```
+
+On Windows PowerShell use `python build.py` instead of `./build.py`. Flash writes the image from the last build. Return to the default offline product with `./build.py --board seeedstudio_reterminal_e1004 --fullclean`.
+
+WiFi setup in this image is the captive portal (QR on the panel, then `http://192.168.4.1`) or `wifi.txt` at the root of storage (line 1 SSID, line 2 password, line 3 optional device name). Photos still come from SD (`.epdgz`); the panel can also upload into albums. The frame does not call URL, Home Assistant, AI, or network OTA endpoints.
 
 **CI (this fork):** GitHub Actions builds firmware only for `seeedstudio_reterminal_e1004`
 (`scripts/ci_boards.py` → `CI_BOARD_IDS`). Upstream built every board in `boards.json`.

@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { expect, openApp, selectOption, test } from "./support/fixtures.js";
 
@@ -27,7 +28,7 @@ test.describe("on the real frame @device", () => {
     await page
       .locator('input[type="file"][accept="image/*"]')
       .first()
-      .setInputFiles(new URL("./fixtures/photo.jpg", import.meta.url).pathname);
+      .setInputFiles(fileURLToPath(new URL("./fixtures/photo.jpg", import.meta.url)));
     await expect(page.getByText("Processed →")).toBeVisible();
     await selectOption(page, "Album", album);
     const uploaded = page.waitForResponse((r) => r.url().includes("/api/upload"));

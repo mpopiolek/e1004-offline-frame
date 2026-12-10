@@ -67,7 +67,7 @@ Domyślna konfiguracja rotacji: `rotation_mode = storage` (nie `url`).
 ### 3.5 Instalacja i utrzymanie
 
 - Flash po USB (web flasher / esptool).
-- Konfiguracja WiFi tylko jeśli tryb B jest włączony (captive portal / `wifi.txt` / app - do decyzji przy implementacji).
+- Konfiguracja WiFi tylko w trybie B: captive portal (QR na panelu, potem `http://192.168.4.1`) albo `wifi.txt` w katalogu głównym magazynu (linia 1: SSID, linia 2: hasło, linia 3: opcjonalna nazwa urządzenia).
 - Factory reset / erase ustawień po USB.
 
 ---
@@ -190,7 +190,7 @@ Inne płytki upstream pozostają w drzewie kodu, ale nie są celem tej redukcji:
 
 Ustalone w tym forku (2026-12):
 
-- [x] Tryb **A** (offline bez WiFi) jako domyślny MVP; tryb B (`CONFIG_RAMKA_LAN`) - później
+- [x] Tryb **A** (offline, `CONFIG_RAMKA_OFFLINE=y`) zostaje domyślnym buildem E1004 i jobem CI. Tryb **B** to osobny obraz: `./build.py --board seeedstudio_reterminal_e1004 --product lan` (overlay `boards/sdkconfig.defaults.seeedstudio_reterminal_e1004.lan`: `CONFIG_RAMKA_OFFLINE=n`, `CONFIG_RAMKA_LAN=y`). Przełączenie profilu w istniejącym `build/` wymaga `--fullclean`.
 - [x] Skalowanie: **R2 przez preprocess PC** (`.epdgz`), nie JPEG z SD
 - [x] EXIF na SD: nie w MVP; orientacja w `photoframe-process` (`--auto-orient` itd.)
 - [x] **process-cli zostaje**; przygotowanie EPDGZ na PC jest wymagane w MVP
@@ -199,7 +199,7 @@ Ustalone w tym forku (2026-12):
 
 Pozostaje otwarte poza MVP:
 
-- [ ] Pełny tryb B (LAN upload, pełny panel WWW) na E1004
+- [ ] Pełny tryb B (LAN upload, pełny panel WWW) na E1004: akceptacja sprzętowa (flash, WiFi, panel, upload, rotacja, brak wywołań cloud API)
 - [ ] Macierz CI wszystkich płytek z `boards.json`
 
 ---

@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import {
   expect,
@@ -8,7 +9,7 @@ import {
   test,
 } from "./support/fixtures.js";
 
-const PHOTO = new URL("./fixtures/photo.jpg", import.meta.url).pathname;
+const PHOTO = fileURLToPath(new URL("./fixtures/photo.jpg", import.meta.url));
 
 const uploadInput = (page) => page.locator('input[type="file"][accept="image/*"]').first();
 

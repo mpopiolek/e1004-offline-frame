@@ -179,19 +179,19 @@ Wprowadzić makro pomocnicze (np. `CONFIG_RAMKA_LAN_PRODUCT`) lub konsekwentne u
 
 #### Automatyczne
 
-- [x] 4.1 `make test-webapp`
-- [x] 4.2 `npm run build:lan`
+- [x] 4.1 `make test-webapp` — 53c905b
+- [x] 4.2 `npm run build:lan` — 53c905b
 
 #### Ręczne
 
-- [x] 4.3 Panel ładuje się z embedu
+- [x] 4.3 Panel ładuje się z embedu — 53c905b
 
 ### Faza 5
 
 #### Automatyczne
 
-- [ ] 5.1 pełny zestaw testów CI lokalnie
+- [x] 5.1 pełny zestaw testów CI lokalnie
 
 #### Ręczne
 
-- [ ] 5.2-LAN Akceptacja na E1004
+- [x] 5.2-LAN Akceptacja na E1004

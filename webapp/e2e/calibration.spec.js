@@ -1,7 +1,10 @@
+import { fileURLToPath } from "node:url";
 import { expect, expectShown, openApp, openSettingsTab, test } from "./support/fixtures.js";
 
-const CALIBRATION_PHOTO = new URL("./fixtures/calibration-photo.png", import.meta.url).pathname;
-const PHOTO = new URL("./fixtures/photo.jpg", import.meta.url).pathname;
+const CALIBRATION_PHOTO = fileURLToPath(
+  new URL("./fixtures/calibration-photo.png", import.meta.url)
+);
+const PHOTO = fileURLToPath(new URL("./fixtures/photo.jpg", import.meta.url));
 
 // One colour's R/G/B inputs on the palette tab
 const swatch = (page, name) => {
