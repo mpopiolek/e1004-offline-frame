@@ -3,8 +3,8 @@ import vue from "@vitejs/plugin-vue";
 import vuetify from "vite-plugin-vuetify";
 import { resolve } from "path";
 import { gzipSync } from "node:zlib";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { isOfflineProductBuild } from "./src/utils/ramkaBuildMode.js";
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { isLanProductBuild, isOfflineProductBuild } from "./src/utils/ramkaBuildMode.js";
 
 // The firmware embeds only the .gz files (main/CMakeLists.txt EMBED_FILES)
 // and serves the stored bytes verbatim with Content-Encoding: gzip
@@ -23,7 +23,8 @@ function gzipOutput(outDir, mode) {
           writeFileSync(`${path}.gz`, gzipSync(readFileSync(path), { level: 9 }));
         }
       }
-      checkEmbeddedFiles(outDir, isOfflineProductBuild(mode));
+      checkEmbeddedFiles(outDir, mode);
+      if (isLanProductBuild(mode)) assertLanBundle(outDir);
     },
   };
 }
@@ -35,7 +36,9 @@ const WEBAPP_EMBED_OFFLINE = [
   "assets/index.js.gz",
 ];
 
-const WEBAPP_EMBED_FULL = [
+// Gallery, upload, and local settings. Fuller than the offline shell, and the
+// LAN index.js is smaller than production (no landing page, no OTA card).
+const WEBAPP_EMBED_LAN = [
   ...WEBAPP_EMBED_OFFLINE,
   "assets/index2.js.gz",
   "assets/exif-reader.js.gz",
@@ -43,12 +46,20 @@ const WEBAPP_EMBED_FULL = [
   "assets/__vite-browser-external.js.gz",
 ];
 
+const WEBAPP_EMBED_FULL = [...WEBAPP_EMBED_LAN];
+
 // The firmware embeds and serves the build output by name, so a chunk that
 // appears, disappears or is renamed (a dependency's module renamed, say)
 // breaks the firmware build or leaves the UI requesting a file the frame
 // doesn't have. Fail here, naming the difference, instead.
-function checkEmbeddedFiles(outDir, offlineBuild) {
-  const embedded = offlineBuild ? WEBAPP_EMBED_OFFLINE : WEBAPP_EMBED_FULL;
+function embedListFor(mode) {
+  if (isOfflineProductBuild(mode)) return WEBAPP_EMBED_OFFLINE;
+  if (isLanProductBuild(mode)) return WEBAPP_EMBED_LAN;
+  return WEBAPP_EMBED_FULL;
+}
+
+function checkEmbeddedFiles(outDir, mode) {
+  const embedded = embedListFor(mode);
   const built = [
     ...readdirSync(outDir).filter((n) => n.endsWith(".gz")),
     ...readdirSync(resolve(outDir, "assets"))
@@ -62,6 +73,25 @@ function checkEmbeddedFiles(outDir, offlineBuild) {
       "The build output no longer matches the files the firmware embeds " +
         "(main/CMakeLists.txt EMBED_FILES, and their routes in http_server.c): " +
         `missing ${JSON.stringify(missing)}, not embedded ${JSON.stringify(extra)}`
+    );
+  }
+}
+
+// The LAN bundle must sit between the offline shell and the full upstream UI:
+// local gallery text is present, the flash landing page and the OTA card are not.
+function assertLanBundle(outDir) {
+  const jsPath = resolve(outDir, "assets/index.js");
+  const js = readFileSync(jsPath, "utf8");
+  const gzipBytes = statSync(`${jsPath}.gz`).size;
+  const required = ["Albums & Gallery", "Upload Image"];
+  const forbidden = ["Firmware Update (OTA)", "Dither against the panel's actual color response"];
+  const missing = required.filter((text) => !js.includes(text));
+  const present = forbidden.filter((text) => js.includes(text));
+  if (missing.length || present.length) {
+    throw new Error(
+      "LAN bundle does not match the local-panel contract: " +
+        `missing ${JSON.stringify(missing)}, still present ${JSON.stringify(present)} ` +
+        `(index.js.gz ${gzipBytes} bytes)`
     );
   }
 }
@@ -91,6 +121,32 @@ function frameProxy(target) {
 
 const target = frameTarget();
 
+function lanProductResolves(mode) {
+  if (!isLanProductBuild(mode)) return null;
+  const panels = resolve(__dirname, "src/views/MainAppLanPanels.vue");
+  const router = resolve(__dirname, "src/router/index.lan.js");
+  return {
+    name: "ramka-lan-product-resolves",
+    enforce: "pre",
+    resolveId(source) {
+      if (
+        source === "./MainAppOnlinePanels.vue" ||
+        source.endsWith("views/MainAppOnlinePanels.vue")
+      ) {
+        return panels;
+      }
+      if (
+        source === "./router" ||
+        source === "./router/index.js" ||
+        source.endsWith("router/index.js")
+      ) {
+        return router;
+      }
+      return null;
+    },
+  };
+}
+
 function offlineProductResolves(mode) {
   if (!isOfflineProductBuild(mode)) return null;
   const shell = resolve(__dirname, "src/views/MainAppOfflineShell.vue");
@@ -117,6 +173,7 @@ function offlineProductResolves(mode) {
 export default defineConfig(({ mode }) => ({
   plugins: [
     offlineProductResolves(mode),
+    lanProductResolves(mode),
     vue(),
     vuetify({
       autoImport: true,

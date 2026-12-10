@@ -13,14 +13,54 @@ BOARDS = list(SUPPORTED_BOARDS.keys())
 
 STEPS = ["webapp", "splash", "firmware"]
 
+PRODUCTS = ("offline", "lan", "upstream")
+E1004 = "seeedstudio_reterminal_e1004"
 
-def build_webapp(board=None):
+
+def resolve_product(board, product):
+    """Default product: offline on E1004, upstream on every other board."""
+    if product:
+        return product
+    if board == E1004:
+        return "offline"
+    return "upstream"
+
+
+def webapp_npm_script(product):
+    if product == "offline":
+        return "npm run build:offline"
+    if product == "lan":
+        return "npm run build:lan"
+    return "npm run build"
+
+
+def sdkconfig_defaults_for(board, product):
+    parts = ["sdkconfig.defaults", f"boards/sdkconfig.defaults.{board}"]
+    if product == "lan":
+        parts.append(f"boards/sdkconfig.defaults.{board}.lan")
+    return ";".join(parts)
+
+
+def build_webapp(board=None, product=None):
     """Build the webapp (npm install + npm run build)."""
     print("\n=== Building webapp ===")
+    product = resolve_product(board, product)
+    if product == "lan" and board != E1004:
+        print(f"  ✗ --product lan is only supported for {E1004}")
+        sys.exit(1)
     env = os.environ.copy()
-    if board == "seeedstudio_reterminal_e1004":
+    if product == "offline":
         env["VITE_RAMKA_OFFLINE"] = "true"
-        print("  Product mode: VITE_RAMKA_OFFLINE=true (reTerminal E1004)")
+        env.pop("VITE_RAMKA_LAN", None)
+        print("  Product mode: offline (VITE_RAMKA_OFFLINE=true)")
+    elif product == "lan":
+        env["VITE_RAMKA_LAN"] = "true"
+        env.pop("VITE_RAMKA_OFFLINE", None)
+        print("  Product mode: lan (VITE_RAMKA_LAN=true)")
+    else:
+        env.pop("VITE_RAMKA_OFFLINE", None)
+        env.pop("VITE_RAMKA_LAN", None)
+        print("  Product mode: upstream")
     try:
         # A native dependency's prebuilt binary download can fail transiently in
         # CI and fall into a compile that the runner can't do; one retry
@@ -30,8 +70,9 @@ def build_webapp(board=None):
         except subprocess.CalledProcessError:
             print("  npm install failed, retrying once...", flush=True)
             subprocess.run("npm install", shell=True, check=True, cwd="webapp", env=env)
-        build_cmd = "npm run build:offline" if env.get("VITE_RAMKA_OFFLINE") == "true" else "npm run build"
-        subprocess.run(build_cmd, shell=True, check=True, cwd="webapp", env=env)
+        subprocess.run(
+            webapp_npm_script(product), shell=True, check=True, cwd="webapp", env=env
+        )
     except subprocess.CalledProcessError as e:
         print(f"  ✗ Webapp build failed with exit code {e.returncode}")
         sys.exit(e.returncode)
@@ -93,10 +134,20 @@ def idf_py_command():
     return [python, script]
 
 
-def build_firmware(board, extra_args):
+def build_firmware(board, extra_args, product=None):
     """Build firmware with idf.py."""
     print(f"\n=== Building firmware for {board} ===")
-    sdkconfig_defaults = f"sdkconfig.defaults;boards/sdkconfig.defaults.{board}"
+    product = resolve_product(board, product)
+    if product == "lan" and board != E1004:
+        print(f"  ✗ --product lan is only supported for {E1004}")
+        sys.exit(1)
+    sdkconfig_defaults = sdkconfig_defaults_for(board, product)
+    if product == "lan":
+        overlay = sdkconfig_defaults.split(";")[-1]
+        if not os.path.isfile(overlay):
+            print(f"  ✗ LAN sdkconfig overlay not found: {overlay}")
+            sys.exit(1)
+        print(f"  Product mode: lan ({overlay})")
 
     # Boards differ in target chip (the M5Paper is a plain ESP32, everything
     # else is an ESP32-S3). Pass it explicitly: idf.py resolves the target
@@ -146,6 +197,14 @@ def main():
         help="Board type to build (fork default: reTerminal E1004)",
     )
     parser.add_argument(
+        "--product",
+        choices=PRODUCTS,
+        default=None,
+        help="Product profile. Default: offline on reTerminal E1004, upstream on "
+        "other boards. lan builds the LAN webapp and appends "
+        "boards/sdkconfig.defaults.<board>.lan.",
+    )
+    parser.add_argument(
         "--fullclean",
         action="store_true",
         help="Remove sdkconfig and run idf.py fullclean before building",
@@ -173,13 +232,13 @@ def main():
             print("  ✓ Removed build/")
 
     if "webapp" in steps:
-        build_webapp(args.board)
+        build_webapp(args.board, args.product)
 
     if "splash" in steps:
         generate_splash(args.board)
 
     if "firmware" in steps:
-        build_firmware(args.board, extra_args)
+        build_firmware(args.board, extra_args, args.product)
 
 
 if __name__ == "__main__":

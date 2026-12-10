@@ -6,9 +6,13 @@ import { IDENTITY, orientCanvas } from "../utils/orientation";
 import ProcessingControls from "./ProcessingControls.vue";
 import { wideEdit } from "../utils/uiPrefs";
 import { uploadBaseName } from "../utils/uploadName";
+import { showsCloudPanels } from "../utils/offlineUiContract";
 
 const appStore = useAppStore();
 const settingsStore = useSettingsStore();
+
+// Upstream only. A LAN build bakes this false and hides AI generation.
+const cloudPanels = showsCloudPanels();
 
 function toggleWideEdit() {
   wideEdit.value = !wideEdit.value;
@@ -545,15 +549,17 @@ async function generateAiImage() {
         <v-icon icon="mdi-cloud-upload" size="64" color="grey" />
         <p class="text-h6 mt-4">Click or drag image to upload</p>
         <p class="text-body-2 text-grey">Supports: JPG, PNG, WebP, GIF, BMP; HEIC only in Safari</p>
-        <div class="my-3 d-flex align-center" style="width: 100%">
-          <v-divider />
-          <span class="mx-2 text-grey text-caption">OR</span>
-          <v-divider />
-        </div>
-        <v-btn color="primary" variant="tonal" @click.stop="openAiDialog">
-          <v-icon icon="mdi-magic-staff" start />
-          Generate with AI
-        </v-btn>
+        <template v-if="cloudPanels">
+          <div class="my-3 d-flex align-center" style="width: 100%">
+            <v-divider />
+            <span class="mx-2 text-grey text-caption">OR</span>
+            <v-divider />
+          </div>
+          <v-btn color="primary" variant="tonal" @click.stop="openAiDialog">
+            <v-icon icon="mdi-magic-staff" start />
+            Generate with AI
+          </v-btn>
+        </template>
       </v-sheet>
 
       <!-- Preview Area with Processing. In wide-edit mode the processing
@@ -618,7 +624,7 @@ async function generateAiImage() {
     <v-progress-linear v-if="uploading" :model-value="uploadProgress" color="primary" height="4" />
 
     <!-- AI Input Dialog -->
-    <v-dialog v-model="showAiDialog" max-width="500">
+    <v-dialog v-if="cloudPanels" v-model="showAiDialog" max-width="500">
       <v-card>
         <v-card-title>Generate Image</v-card-title>
         <v-card-text>

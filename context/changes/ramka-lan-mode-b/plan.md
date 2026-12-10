@@ -173,18 +173,18 @@ Wprowadzić makro pomocnicze (np. `CONFIG_RAMKA_LAN_PRODUCT`) lub konsekwentne u
 
 #### Ręczne
 
-- [x] 3.3 Upload + config API w LAN
+- [x] 3.3 Upload + config API w LAN — a27b5f5
 
 ### Faza 4
 
 #### Automatyczne
 
-- [ ] 4.1 `make test-webapp`
-- [ ] 4.2 `npm run build:lan`
+- [x] 4.1 `make test-webapp`
+- [x] 4.2 `npm run build:lan`
 
 #### Ręczne
 
-- [ ] 4.3 Panel ładuje się z embedu
+- [x] 4.3 Panel ładuje się z embedu
 
 ### Faza 5
 

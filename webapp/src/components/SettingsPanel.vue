@@ -22,9 +22,13 @@ import {
 } from "../utils/timezone";
 import { wideEdit } from "../utils/uiPrefs";
 import { looksLikeConfigExport, settingsNotTakenIn } from "../utils/configImport";
+import { showsCloudPanels } from "../utils/offlineUiContract";
 
 const settingsStore = useSettingsStore();
 const appStore = useAppStore();
+
+// Upstream only. A LAN build bakes this false and hides URL / HA / AI.
+const cloudPanels = showsCloudPanels();
 
 // The device rejects the entire config request when any schedule rule is
 // invalid, empty or over the 7-rule budget — gate saving on the same checks.
@@ -210,7 +214,10 @@ const rotationOptions = [
 ];
 
 const rotationModeOptions = computed(() => {
-  const options = [{ title: "URL - Fetch image from URL", value: "url" }];
+  const options = [];
+  if (cloudPanels) {
+    options.push({ title: "URL - Fetch image from URL", value: "url" });
+  }
   if (appStore.systemInfo.sdcard_inserted || appStore.systemInfo.has_flash_storage) {
     options.unshift({ title: "Storage - Rotate through images", value: "storage" });
   }
@@ -532,9 +539,9 @@ async function performFactoryReset() {
         <v-tab value="general"> General </v-tab>
         <v-tab value="autoRotate"> Auto Rotate </v-tab>
         <v-tab value="power"> Power </v-tab>
-        <v-tab value="homeAssistant"> Home Assistant </v-tab>
+        <v-tab v-if="cloudPanels" value="homeAssistant"> Home Assistant </v-tab>
         <v-tab value="processing"> Processing </v-tab>
-        <v-tab value="ai"> AI Generation </v-tab>
+        <v-tab v-if="cloudPanels" value="ai"> AI Generation </v-tab>
         <v-tab value="calibration">
           {{ appStore.isGrayscale ? "Grayscale" : "Palette" }}
         </v-tab>
@@ -786,11 +793,19 @@ async function performFactoryReset() {
                     density="compact"
                     class="mt-3"
                   >
-                    Enter the same password in the photoframe server, the Home Assistant integration
-                    and the mobile app, or they will stop syncing with this frame; older versions of
-                    them cannot send it at all. It is also sent unencrypted over plain HTTP &mdash;
-                    it guards against casual access on a shared network, not against someone who can
-                    capture your traffic.
+                    <template v-if="cloudPanels">
+                      Enter the same password in the photoframe server, the Home Assistant
+                      integration and the mobile app, or they will stop syncing with this frame;
+                      older versions of them cannot send it at all. It is also sent unencrypted over
+                      plain HTTP &mdash; it guards against casual access on a shared network, not
+                      against someone who can capture your traffic.
+                    </template>
+                    <template v-else>
+                      Enter the same password in every client of this frame, or they will stop
+                      syncing; older versions of them cannot send it at all. It is also sent
+                      unencrypted over plain HTTP &mdash; it guards against casual access on a
+                      shared network, not against someone who can capture your traffic.
+                    </template>
                   </v-alert>
                 </v-expansion-panel-text>
               </v-expansion-panel>
@@ -850,6 +865,7 @@ async function performFactoryReset() {
               <v-expand-transition>
                 <v-card
                   v-if="
+                    cloudPanels &&
                     settingsStore.deviceSettings.autoRotate &&
                     settingsStore.deviceSettings.rotationMode === 'url'
                   "
@@ -1022,7 +1038,7 @@ async function performFactoryReset() {
           </v-tabs-window-item>
 
           <!-- Home Assistant Tab -->
-          <v-tabs-window-item class="mt-2" value="homeAssistant">
+          <v-tabs-window-item v-if="cloudPanels" class="mt-2" value="homeAssistant">
             <v-text-field
               v-model="settingsStore.deviceSettings.haUrl"
               label="Home Assistant URL"
@@ -1052,7 +1068,7 @@ async function performFactoryReset() {
           </v-tabs-window-item>
 
           <!-- AI Generation Tab -->
-          <v-tabs-window-item value="ai">
+          <v-tabs-window-item v-if="cloudPanels" value="ai">
             <v-alert type="info" variant="tonal" density="compact" class="mt-2 mb-4">
               API keys are used for client-side AI image generation when uploading images.
             </v-alert>

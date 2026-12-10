@@ -24,6 +24,29 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("SettingsPanel product surface", () => {
+  it("keeps URL, Home Assistant, and AI in the upstream build", async () => {
+    const { wrapper, setup } = await mounted();
+    expect(wrapper.text()).toContain("Home Assistant");
+    expect(wrapper.text()).toContain("AI Generation");
+    expect(setup.rotationModeOptions.map((option) => option.value)).toContain("url");
+  });
+
+  it("hides URL, Home Assistant, and AI when the LAN flag is set", async () => {
+    vi.stubEnv("VITE_RAMKA_LAN", "true");
+    const { wrapper, setup } = await mounted();
+    const text = wrapper.text();
+    expect(text).not.toContain("Home Assistant");
+    expect(text).not.toContain("AI Generation");
+    expect(text).not.toContain("Image URL");
+    expect(setup.rotationModeOptions.map((option) => option.value)).not.toContain("url");
+    expect(text).toContain("General");
+    expect(text).toContain("Auto Rotate");
+    expect(text).toContain("Power");
+  });
 });
 
 describe("SettingsPanel device clock", () => {

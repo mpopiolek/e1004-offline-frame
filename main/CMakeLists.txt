@@ -112,16 +112,23 @@ set(WEBAPP_EMBED_CORE
     "webapp/assets/index.js.gz"
 )
 
+# Gallery / upload chunks shared by the LAN product and the upstream dev UI.
+# Offline embeds WEBAPP_EMBED_CORE only. The LAN vite build fills these same
+# names with a smaller index.js (local panels, no landing page, no OTA).
+set(WEBAPP_EMBED_GALLERY
+    "webapp/assets/index2.js.gz"
+    "webapp/assets/exif-reader.js.gz"
+    "webapp/assets/browser.js.gz"
+    "webapp/assets/__vite-browser-external.js.gz"
+    "resources/measurement_sample.jpg"
+)
+
 set(WEBAPP_EMBED ${WEBAPP_EMBED_CORE})
 
-if(NOT CONFIG_RAMKA_OFFLINE)
-    list(APPEND WEBAPP_EMBED
-        "webapp/assets/index2.js.gz"
-        "webapp/assets/exif-reader.js.gz"
-        "webapp/assets/browser.js.gz"
-        "webapp/assets/__vite-browser-external.js.gz"
-        "resources/measurement_sample.jpg"
-    )
+if(CONFIG_RAMKA_LAN)
+    list(APPEND WEBAPP_EMBED ${WEBAPP_EMBED_GALLERY})
+elseif(NOT CONFIG_RAMKA_OFFLINE)
+    list(APPEND WEBAPP_EMBED ${WEBAPP_EMBED_GALLERY})
 endif()
 
 idf_component_register(

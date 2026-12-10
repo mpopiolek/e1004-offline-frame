@@ -46,6 +46,23 @@ class TestRamkaLanCmake(unittest.TestCase):
         self.assertIn("esp_https_ota", window)
         self.assertNotIn("esp_http_client", window)
 
+    def test_lan_embed_adds_gallery_chunks_the_offline_core_does_not(self):
+        before, marker, after = self.text.partition("set(WEBAPP_EMBED_GALLERY")
+        self.assertTrue(marker)
+        self.assertNotIn("index2.js.gz", before)
+        gallery, _, rest = after.partition("set(WEBAPP_EMBED ${WEBAPP_EMBED_CORE})")
+        for name in (
+            "index2.js.gz",
+            "exif-reader.js.gz",
+            "measurement_sample.jpg",
+        ):
+            self.assertIn(name, gallery)
+        self.assertNotIn("index2.js.gz", rest.split("if(CONFIG_RAMKA_LAN)")[0])
+        lan_branch, _, upstream = rest.partition("elseif(NOT CONFIG_RAMKA_OFFLINE)")
+        self.assertIn("if(CONFIG_RAMKA_LAN)", lan_branch)
+        self.assertIn("WEBAPP_EMBED_GALLERY", lan_branch)
+        self.assertIn("WEBAPP_EMBED_GALLERY", upstream)
+
     def test_full_upstream_still_lists_cloud_sources(self):
         _, _, rest = self.text.partition("set(SOURCES_NETWORK")
         network, _, _ = rest.partition("set(SOURCES")

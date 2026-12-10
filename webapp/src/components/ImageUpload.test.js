@@ -104,6 +104,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("storage gauge", () => {
@@ -239,6 +240,15 @@ describe("format storage", () => {
       .click();
     await vi.advanceTimersByTimeAsync(0);
     expect(snackbar()).toContain(message);
+  });
+});
+
+describe("LAN product", () => {
+  it("hides AI generation and keeps file upload", async () => {
+    vi.stubEnv("VITE_RAMKA_LAN", "true");
+    const { wrapper } = await mounted();
+    expect(wrapper.text()).not.toContain("Generate with AI");
+    expect(wrapper.text()).toContain("Click or drag image to upload");
   });
 });
 

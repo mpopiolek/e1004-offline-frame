@@ -1,0 +1,5 @@
+# Mode B (LAN) for reTerminal E1004. Loaded after the board defaults, which
+# keep CONFIG_RAMKA_OFFLINE=y for the default product. build.py --product lan
+# appends this file; a normal E1004 build does not.
+CONFIG_RAMKA_OFFLINE=n
+CONFIG_RAMKA_LAN=y
