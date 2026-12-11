@@ -31,6 +31,29 @@ class TestRamkaOfflineCmake(unittest.TestCase):
         self.assertIn('"http_server.c"', network)
 
 
+LAN_ONLY_EMBED_SYMBOLS = (
+    "_binary_index2_js_gz_start",
+    "_binary_exif_reader_js_gz_start",
+    "_binary_browser_js_gz_start",
+    "_binary___vite_browser_external_js_gz_start",
+)
+
+
+class TestWifiProvisioningOfflineEmbeds(unittest.TestCase):
+    def test_lan_only_asset_symbols_are_inside_ifndef_offline(self):
+        text = (ROOT / "main" / "wifi_provisioning.c").read_text(encoding="utf-8")
+        marker = "#if !CONFIG_RAMKA_OFFLINE"
+        for sym in LAN_ONLY_EMBED_SYMBOLS:
+            pos = text.find(sym)
+            self.assertGreater(pos, 0, sym)
+            before = text[:pos]
+            self.assertGreater(
+                before.rfind(marker),
+                before.rfind("#endif"),
+                f"{sym} must be guarded by {marker}",
+            )
+
+
 class TestRamkaOfflineKconfig(unittest.TestCase):
     def test_offline_defaults_on_in_this_fork(self):
         text = (ROOT / "main" / "Kconfig.projbuild").read_text(encoding="utf-8")

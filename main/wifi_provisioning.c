@@ -37,6 +37,7 @@ extern const uint8_t index_css_start[] asm("_binary_index_css_gz_start");
 extern const uint8_t index_css_end[] asm("_binary_index_css_gz_end");
 extern const uint8_t index_js_start[] asm("_binary_index_js_gz_start");
 extern const uint8_t index_js_end[] asm("_binary_index_js_gz_end");
+#if !CONFIG_RAMKA_OFFLINE
 extern const uint8_t index2_js_start[] asm("_binary_index2_js_gz_start");
 extern const uint8_t index2_js_end[] asm("_binary_index2_js_gz_end");
 extern const uint8_t exif_reader_js_start[] asm("_binary_exif_reader_js_gz_start");
@@ -47,6 +48,7 @@ extern const uint8_t vite_browser_external_js_start[] asm(
     "_binary___vite_browser_external_js_gz_start");
 extern const uint8_t vite_browser_external_js_end[] asm(
     "_binary___vite_browser_external_js_gz_end");
+#endif
 extern const uint8_t icon_svg_start[] asm("_binary_icon_svg_gz_start");
 extern const uint8_t icon_svg_end[] asm("_binary_icon_svg_gz_end");
 
@@ -93,6 +95,7 @@ static esp_err_t provision_js_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+#if !CONFIG_RAMKA_OFFLINE
 static esp_err_t provision_js2_handler(httpd_req_t *req)
 {
     const size_t index2_js_size = (index2_js_end - index2_js_start);
@@ -128,6 +131,7 @@ static esp_err_t provision_vite_js_handler(httpd_req_t *req)
     httpd_resp_send(req, (const char *) vite_browser_external_js_start, vite_js_size);
     return ESP_OK;
 }
+#endif
 
 static esp_err_t provision_icon_handler(httpd_req_t *req)
 {
@@ -627,6 +631,7 @@ esp_err_t wifi_provisioning_start_ap(void)
                               .user_ctx = NULL};
         httpd_register_uri_handler(provisioning_server, &js_uri);
 
+#if !CONFIG_RAMKA_OFFLINE
         httpd_uri_t js2_uri = {.uri = "/assets/index2.js",
                                .method = HTTP_GET,
                                .handler = provision_js2_handler,
@@ -650,6 +655,7 @@ esp_err_t wifi_provisioning_start_ap(void)
                                 .handler = provision_vite_js_handler,
                                 .user_ctx = NULL};
         httpd_register_uri_handler(provisioning_server, &vite_uri);
+#endif
 
         httpd_uri_t icon_uri = {.uri = "/icon.svg",
                                 .method = HTTP_GET,
