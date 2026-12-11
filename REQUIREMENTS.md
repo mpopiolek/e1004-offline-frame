@@ -153,7 +153,7 @@ Other upstream boards stay in the source tree and are not the target of this red
 - Derivative license: MIT, keeping the copyright notices (the project, plus Waveshare GUI / XPowersLib).
 - Build: ESP-IDF as upstream; `build.py` for the selected board.
 - Conditional compilation (`CONFIG_...`) instead of hard deletion, when that makes syncing with upstream easier.
-- Documentation in Polish: how to flash the firmware, how to lay out albums on the SD card, and how rotation and the buttons work.
+- User documentation for flashing, the SD album layout, rotation, and the buttons: English in `README.md`, Polish in `README.pl.md`.
 - No dependency on cloud accounts or API keys for basic operation.
 
 ---

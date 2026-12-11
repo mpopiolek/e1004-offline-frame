@@ -38,3 +38,6 @@ demo/seeedstudio_reterminal_e1002
 # Local agent tooling and a machine-specific LAN build override
 .cursor/
 sdkconfig.defaults.lan.local
+
+# Course notes. The public tree does not track these.
+context/

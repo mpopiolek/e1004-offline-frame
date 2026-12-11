@@ -1,30 +1,34 @@
 # ramka
 
-Okrojona wersja [esp32-photoframe](https://github.com/aitjcize/esp32-photoframe) pod pracę **offline** - odczyt zdjęć z karty SD na **Seeed reTerminal E1004** (panel 13,3", 1200×1600).
+A reduced [esp32-photoframe](https://github.com/aitjcize/esp32-photoframe) for **offline** use: photos are read from an SD card on a **Seeed reTerminal E1004** (13.3" panel, 1200×1600).
 
-## Cel
+Polish guide: [README.pl.md](README.pl.md).
 
-Lokalna ramka e-paper bez zależności od internetu:
+There is no prebuilt binary in this repository. Building needs ESP-IDF v6 or later.
 
-- albumy i rotacja z karty SD (pliki **`.epdgz`** przygotowane na PC)
-- przyciski, deep sleep, bateria / USB
-- bez URL, Home Assistant, AI i OTA przez sieć w domyślnym buildzie (`CONFIG_RAMKA_OFFLINE=y`)
-- opcjonalny tryb B (LAN: WiFi, panel WWW, upload) jako **osobny** flash (`CONFIG_RAMKA_LAN`); nie zastępuje domyślnego buildu offline
+## What it does
 
-**Surowe JPG z telefonu nie wrzucasz na kartę** - firmware w tym forku nie dekoduje dużych JPEG z SD w MVP. Konwersja odbywa się na komputerze (`photoframe-process` / `process-cli`).
+A local e-paper frame with no dependency on the internet:
 
-## Szybki start (E1004)
+- albums and rotation from the SD card (**.epdgz** files prepared on a PC)
+- buttons, deep sleep, battery / USB
+- no URL fetch, Home Assistant, AI, or network OTA in the default build (`CONFIG_RAMKA_OFFLINE=y`)
+- an optional mode B (LAN: WiFi, web panel, upload) as a **separate** flash (`CONFIG_RAMKA_LAN`). It does not replace the default offline build
+
+**Do not copy a raw JPG from a phone onto the card.** This fork does not decode large JPEGs from the SD card. Convert on a computer (`photoframe-process` / `process-cli`).
+
+## Quick start (E1004)
 
 ### 1. Firmware
 
-- Zbuduj: `./build.py --board seeedstudio_reterminal_e1004` (wymaga ESP-IDF v6+; szczegóły w [docs/DEV.md](docs/DEV.md)).
-- Wgraj po USB (`idf.py -p PORT flash`) lub web flasherem.
+- Build: `./build.py --board seeedstudio_reterminal_e1004` (ESP-IDF v6+; details in [docs/DEV.md](docs/DEV.md)). On Windows: `python build.py --board seeedstudio_reterminal_e1004`.
+- Flash over USB (`idf.py -p PORT flash`) or with a web flasher.
 
-Domyślny build tej płytki ustawia tryb offline i odchudzoną webappę. CI buduje tylko ten obraz.
+The default build for this board is the offline image and a slim web app. CI builds only that image.
 
-#### Tryb B (LAN) - osobny obraz
+#### Mode B (LAN), a separate image
 
-Nie zmienia domyślnego buildu. `--fullclean` jest potrzebny przy przełączaniu profilu w istniejącym katalogu `build/` (stary `sdkconfig` nie wczytuje nowego overlay sam).
+This does not change the default build. `--fullclean` is required when switching product in an existing `build/` directory (an old `sdkconfig` does not pick up the new overlay by itself).
 
 ```bash
 ./build.py --board seeedstudio_reterminal_e1004 --product lan --fullclean
@@ -32,81 +36,79 @@ Nie zmienia domyślnego buildu. `--fullclean` jest potrzebny przy przełączaniu
 
 Windows: `python build.py --board seeedstudio_reterminal_e1004 --product lan --fullclean`.
 
-Overlay: `boards/sdkconfig.defaults.seeedstudio_reterminal_e1004.lan` (`CONFIG_RAMKA_OFFLINE=n`, `CONFIG_RAMKA_LAN=y`). Webapp: `npm run build:lan`.
+Overlay: `boards/sdkconfig.defaults.seeedstudio_reterminal_e1004.lan` (`CONFIG_RAMKA_OFFLINE=n`, `CONFIG_RAMKA_LAN=y`). Web app: `npm run build:lan`.
 
-W tym obrazie ramka łączy się z domowym WiFi 2,4 GHz, pokazuje zdjęcia `.epdgz` z karty i udostępnia panel WWW: galeria, upload, albumy oraz ustawienia lokalne (orientacja, harmonogram, deep sleep, hasło HTTP). Adres po połączeniu: `http://photoframe.local` (albo `http://<nazwa>.local`, gdy trzecia linia `wifi.txt` nada inną nazwę) i adres IP z logu szeregowego. Aktualizacja firmware zostaje po USB. Szczegóły WiFi: [docs/WIFI_SETUP.md](docs/WIFI_SETUP.md). Trasy HTTP tego obrazu: [docs/API.md](docs/API.md).
+In this image the frame joins a 2.4 GHz home network, shows `.epdgz` files from the card, and serves a web panel: gallery, upload, albums, and local settings (orientation, schedule, deep sleep, HTTP password). After it connects, open `http://photoframe.local` (or `http://<name>.local` when line 3 of `wifi.txt` sets another name) or the IP printed on the serial log. Firmware updates stay on USB. WiFi details: [docs/WIFI_SETUP.md](docs/WIFI_SETUP.md). HTTP routes for this image: [docs/API.md](docs/API.md).
 
-Pierwsze uruchomienie bez zapisanej sieci: kod QR na panelu i captive portal (`http://192.168.4.1`), albo plik `wifi.txt`. Firmware szuka najpierw `/storage/config/wifi.txt`, potem `/storage/wifi.txt` (na karcie włożonej do komputera: `config/wifi.txt` albo plik w katalogu głównym). Linia 1 to SSID, linia 2 hasło, linia 3 opcjonalna nazwa urządzenia. Plik zostaje na karcie. Jeśli tam leży, przytrzymanie Refresh przez 5 s skasuje sieć z pamięci ramki i przy następnym starcie wczyta ten sam plik. Portal konfiguracyjny otwiera się wtedy, gdy pliku już nie ma.
+First boot with no saved network: a QR code and a captive portal (`http://192.168.4.1`), or a `wifi.txt` file. The firmware reads `/storage/config/wifi.txt` first, then `/storage/wifi.txt` (on a card in a PC: `config/wifi.txt`, or the file at the card root). Line 1 is the SSID, line 2 the password, line 3 an optional device name. The file stays on the card. While it is there, holding Refresh for 5 seconds clears the network stored on the frame and the next boot reads the same file again. The setup hotspot opens when the file is gone.
 
-Panel jest dostępny po włączeniu zasilania i po przycisku Refresh, dopóki ramka nie zaśnie (na baterii około 2 min; podczas pierwszej konfiguracji WiFi około 10 min). Na USB E1004 nie zasypia, więc panel zostaje. Budzenie timerem oraz przyciskiem Next zmienia zdjęcie z karty i wraca do snu, bez serwera HTTP. Przy włączonym WiFi zegar dodatkowo synchronizuje się z NTP; na E1004 harmonogram i tak ma RTC.
+The panel is reachable after power-on and after Refresh, until the frame sleeps (about 2 minutes on battery; about 10 minutes during first-time WiFi setup). On USB the E1004 does not sleep, so the panel stays up. A timer wake and the Next button change the photo from the card and return to sleep, with no HTTP server. While WiFi is up the clock also syncs from NTP; the E1004 RTC still runs the schedule.
 
-Wgranie binarki z ostatniego buildu: `idf.py -p PORT flash`. Powrót do trybu A: komenda z punktu 1 plus `--fullclean`. Szczegóły: [docs/DEV.md](docs/DEV.md).
+Flash the binary from the last build with `idf.py -p PORT flash`. Return to mode A with the command from step 1 plus `--fullclean`. Details: [docs/DEV.md](docs/DEV.md).
 
-### 2. Zdjęcia na PC
+### 2. Photos on a PC
 
-Jedna komenda (folder wyjściowy = album na karcie):
-
-```bash
-photoframe-process zdjecie.jpg -o sd-export/Default/ -d 1200x1600 --format epdgz
-```
-
-Więcej plików / cały album:
+One file (the output folder is the album on the card):
 
 ```bash
-photoframe-process ./zdjecia/ -o sd-export/ -d 1200x1600 --format epdgz
+photoframe-process photo.jpg -o sd-export/Default/ -d 1200x1600 --format epdgz
 ```
 
-Skrót polski (szablon `process-cli/templates/ramka-sd-workspace`): [process-cli/README.md](process-cli/README.md).
+Several files, or a whole album:
 
-Orientacja i kadrowanie ustaw na PC (upstream na SD nie robi „inteligentnego” obrotu pionowych JPEG - patrz [REQUIREMENTS.md](REQUIREMENTS.md) §5.1). W eksporcie `.epdgz` panel dostaje gotowy obraz 1200×1600.
+```bash
+photoframe-process ./photos/ -o sd-export/ -d 1200x1600 --format epdgz
+```
 
-### 3. Układ karty SD
+A Polish double-click helper lives in `process-cli/templates/ramka-sd-workspace`. See [process-cli/README.md](process-cli/README.md).
 
-Na partycji danych ramki (mount **`/storage`**):
+Set orientation and cropping on the PC (upstream does not smart-rotate portrait JPEGs on the card; see [REQUIREMENTS.md](REQUIREMENTS.md) §5.1). The `.epdgz` export is a finished 1200×1600 image.
+
+`--upload` and `--direct` need the LAN image while the frame is awake. The offline image has no HTTP server.
+
+### 3. SD card layout
+
+On the frame's data partition (mounted at **`/storage`**):
 
 ```text
 /storage/images/
-  Default/          ← domyślny album (włączony przy pierwszym bootcie)
-    foto1.epdgz
-    foto2.epdgz
-  Wakacje/
+  Default/          ← default album (enabled on first boot)
+    photo1.epdgz
+    photo2.epdgz
+  Holiday/
     img001.epdgz
 ```
 
-- Każdy **podfolder** w `images/` to osobny album.
-- W rotacji biorą udział tylko **włączone** albumy (lista trzymana w NVS; przy pierwszym uruchomieniu włączony jest `Default`).
-- Obsługiwane rozszerzenia w rotacji: **`.epdgz`** (MVP), ewentualnie `.bmp` / `.png` w rozmiarze panelu - bez ponownej obróbki. **`.jpg` nie jest skanowany.**
+- Each **subfolder** of `images/` is an album.
+- Rotation uses only **enabled** albums (the list is kept in NVS; `Default` is enabled on first boot).
+- Extensions used in rotation: **`.epdgz`** (the MVP), and optionally `.bmp` / `.png` already at panel size, with no further processing. **`.jpg` is not scanned.**
 
-Skopiuj drzewo `images/` na kartę (np. z `sd-export/` po konwersji).
+Copy the `images/` tree onto the card (for example from `sd-export/` after conversion).
 
-### 4. Przyciski (reTerminal E1004)
+### 4. Buttons (reTerminal E1004)
 
-| Przycisk | Funkcja |
-|----------|---------|
-| **Refresh** | Budzenie / odświeżenie (wake) |
-| **Next** (prawy) | Następne zdjęcie w rotacji |
-| **Prev** (lewy) | Wyczyszczenie panelu (clear) |
+| Button | Action |
+|--------|--------|
+| **Refresh** | Wake |
+| **Next** (right) | Next photo in the rotation |
+| **Prev** (left) | Clear the panel |
 
-Długie przytrzymanie Refresh (5 s), gdy obraz LAN już działa, kasuje zapisaną sieć WiFi. Captive portal wraca tylko wtedy, gdy na karcie nie zostało `wifi.txt`.
+Holding Refresh for 5 seconds, once a LAN image is running, clears the saved WiFi network. The captive portal comes back only when `wifi.txt` is no longer on the card.
 
-### 5. Co powinieneś zobaczyć
+### 5. What you should see
 
-- Obraz offline, po włożeniu karty i włączeniu: zdjęcie z włączonego albumu bez łączenia WiFi (w logu nie ma „Initializing WiFi” przy wybudzeniu timerem ani przy zimnym starcie).
-- Obraz LAN, po zapisanej sieci: w logu jest `http://<ip>` oraz `http://<nazwa>.local`. Wybudzenie timerem i przyciskiem Next zmienia zdjęcie i zasypia ramkę; panel WWW jest po włączeniu zasilania, po Refresh albo cały czas na USB.
-- Harmonogram cron działa, gdy zegar jest ustawiony (RTC na E1004; w obrazie LAN dodatkowo NTP, gdy WiFi stoi). Inaczej sterujesz przyciskami.
+- Offline image, after inserting the card and powering on: a photo from an enabled album, with no WiFi (the log has no "Initializing WiFi" on a timer wake or a cold boot).
+- LAN image, after a network is saved: the log prints `http://<ip>` and `http://<name>.local`. A timer wake and the Next button change the photo and the frame sleeps. The web panel is up after power-on, after Refresh, or the whole time on USB.
+- The cron schedule runs when the clock is set (RTC on the E1004; the LAN image also uses NTP while WiFi is up). Otherwise use the buttons.
 
-## Źródło
+## Source
 
-Bazuje na firmware MIT: [aitjcize/esp32-photoframe](https://github.com/aitjcize/esp32-photoframe).
+Based on MIT firmware: [aitjcize/esp32-photoframe](https://github.com/aitjcize/esp32-photoframe).
 
-## Dokumentacja
+## Documentation
 
-- [REQUIREMENTS.md](REQUIREMENTS.md) - zakres i decyzje produktowe
+- [REQUIREMENTS.md](REQUIREMENTS.md) - scope and product decisions
 - [docs/DEV.md](docs/DEV.md) - build, `CONFIG_RAMKA_OFFLINE` / `CONFIG_RAMKA_LAN`
-- [docs/WIFI_SETUP.md](docs/WIFI_SETUP.md) - pierwsza sieć w obrazie LAN
-- [docs/API.md](docs/API.md) - REST; w obrazie LAN tylko trasy lokalne
-- [docs/BOARDS.md](docs/BOARDS.md) - uwagi sprzętowe (m.in. współdzielona magistrala SPI panel + SD na E1004)
-
-## 10xDevs
-
-W tym katalogu używamy skili kursu 10x (`10x get`, profil Cursor, język PL).
+- [docs/WIFI_SETUP.md](docs/WIFI_SETUP.md) - first network on the LAN image
+- [docs/API.md](docs/API.md) - REST; the LAN image exposes local routes only
+- [docs/BOARDS.md](docs/BOARDS.md) - hardware notes, including the shared SPI bus for the panel and the SD card on the E1004

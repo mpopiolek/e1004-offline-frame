@@ -21,54 +21,26 @@ cd <path to esp-idf>
 
 ### 2. Build the Project
 
-We provide a `build.py` helper script that handles configuration and building for different boards.
-
-**This fork (ramka):** the supported product target is **Seeed reTerminal E1004** (`seeedstudio_reterminal_e1004`, 1200×1600, default `CONFIG_RAMKA_OFFLINE=y`). Other board IDs in the script match upstream sources but are not built in CI here.
+`build.py` configures and builds the firmware. **This fork's product is the Seeed reTerminal E1004** (`seeedstudio_reterminal_e1004`, 1200×1600). The default image is offline (`CONFIG_RAMKA_OFFLINE=y`). CI builds that image only. On Windows use `python build.py` instead of `./build.py`.
 
 ```bash
-cd <path to photoframe-api>
+cd <path to this repo>
 
 # install npm dependencies
 cd webapp
 npm install
 cd ..
 
-# Build for Waveshare PhotoPainter (7.3" 6-color e-paper)
-./build.py --board waveshare_photopainter_73
-
-# Build for Seeed Studio XIAO EE02 (13.3" 6-color e-paper)
-./build.py --board seeedstudio_xiao_ee02
-
-# Build for Seeed Studio XIAO EE03 (10.3" 16-level grayscale e-paper)
-./build.py --board seeedstudio_xiao_ee03
-
-# Build for Seeed Studio XIAO EE04 (7.3" 6-color or 7.5" grayscale e-paper)
-./build.py --board seeedstudio_xiao_ee04
-
-# Build for Seeed Studio reTerminal E1001 (7.5" 4-level grayscale e-paper)
-./build.py --board seeedstudio_reterminal_e1001
-
-# Build for Seeed Studio reTerminal E1002 (7.3" 6-color e-paper)
-./build.py --board seeedstudio_reterminal_e1002
-
-# Build for Seeed Studio reTerminal E1003 (10.3" 16-level grayscale e-paper)
-./build.py --board seeedstudio_reterminal_e1003
-
-# Build for Seeed Studio reTerminal E1004 (13.3" 6-color e-paper)
-# Default product on this board: offline (tryb A). CI builds this image only.
+# E1004 offline (mode A). This is the default product.
 ./build.py --board seeedstudio_reterminal_e1004
 
-# Mode B (LAN) for E1004 only — a second image, not a replacement for the
-# command above. --fullclean is required when switching product in an existing
-# build tree: an old sdkconfig is not regenerated from the new defaults.
+# E1004 LAN (mode B), a second image. --fullclean is required when switching
+# product in an existing build tree: an old sdkconfig is not regenerated
+# from the new defaults.
 ./build.py --board seeedstudio_reterminal_e1004 --product lan --fullclean
-
-# M5Stack M5Paper v1.0/v1.1 (4.7" 16-level grayscale, ESP32 — not S3)
-./build.py --board m5stack_m5paper_v11
-
-# Clean build (optional)
-./build.py --board waveshare_photopainter_73 --fullclean
 ```
+
+Other board IDs still accepted by the script come from upstream and are not built in CI here: `waveshare_photopainter_73`, `seeedstudio_xiao_ee02`, `seeedstudio_xiao_ee03`, `seeedstudio_xiao_ee04`, `seeedstudio_reterminal_e1001`, `seeedstudio_reterminal_e1002`, `seeedstudio_reterminal_e1003`, `m5stack_m5paper_v11`. Pass one of them as `--board`. Add `--fullclean` for a clean build.
 
 The script automatically:
 1. Builds the frontend webapp (`webapp/`)
