@@ -47,6 +47,6 @@ echo.
 echo Zapisano cli-path.txt:
 echo "!ABS!"
 echo.
-echo Teraz kliknij Konwertuj-na-ramke.bat
+echo Teraz kliknij Convert-to-frame.bat
 pause
 exit /b 0

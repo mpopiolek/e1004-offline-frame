@@ -1,4 +1,4 @@
-menu "Ramka product mode"
+menu "Frame product mode"
 
     config RAMKA_OFFLINE
         bool "Offline SD-only product (no URL/HA/network OTA)"

@@ -2,7 +2,7 @@
 
 Hardware details and known issues for each supported board.
 
-## Ramka fork: reTerminal E1004 (primary)
+## This fork: reTerminal E1004 (primary)
 
 This repository targets the **Seeed Studio reTerminal E1004** first:
 

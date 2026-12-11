@@ -2,7 +2,7 @@ Jak przygotować zdjęcia na kartę SD
 
 Zrób to, gdy chcesz wgrać nowe zdjęcia na ramkę bez WiFi.
 
-1. Skopiuj cały ten folder na dysk, na przykład na Pulpit, jako Ramka-zdjecia.
+1. Skopiuj cały ten folder na dysk, na przykład na Pulpit, jako frame-photos.
 
 2. Uruchom raz Ustaw-sciezke-cli.bat.
    Wskaż plik cli.js z folderu process-cli (program do konwersji)
@@ -15,7 +15,7 @@ Zrób to, gdy chcesz wgrać nowe zdjęcia na ramkę bez WiFi.
    Inny album: załóż folder obok, na przykład inbox\Wakacje, i włóż tam zdjęcia.
    Album inny niż Default może trzeba włączyć w ustawieniach ramki.
 
-4. Kliknij Konwertuj-na-ramke.bat (albo skrót do tego pliku) i poczekaj,
+4. Kliknij Convert-to-frame.bat (albo skrót do tego pliku) i poczekaj,
    aż okno napisze, że gotowe.
 
 5. Gdy były błędy, zajrzyj do inbox\_failed. Reszta zdjęć i tak jest konwertowana.

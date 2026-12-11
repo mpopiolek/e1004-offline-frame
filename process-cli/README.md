@@ -84,18 +84,18 @@ photoframe-process ./album/ -o ./out/ --device-config e1004-export.json -d 1200x
 ### Offline SD (sync + skrót)
 
 Copy `templates/frame-sd-workspace` to a working folder (for example
-`Ramka-zdjecia`). Run `Ustaw-sciezke-cli.bat` once and point it at
+`frame-photos`). Run `Ustaw-sciezke-cli.bat` once and point it at
 `process-cli/cli.js`, or at `node_modules/.bin/photoframe-process.cmd`. The
 script writes `cli-path.txt` next to the shortcut, so it works without a
 global npm install. Drop JPG files into `inbox/<Album>/` (start with
-`inbox/Default/`), then double-click `Konwertuj-na-ramke.bat`. Copy the
+`inbox/Default/`), then double-click `Convert-to-frame.bat`. Copy the
 resulting `images/` tree onto the SD card as `/storage/images/`. A second click
 skips files that are already up to date.
 
 From a terminal, the same step is:
 
 ```bash
-photoframe-process sync ./Ramka-zdjecia -d 1200x1600 --auto-orient
+photoframe-process sync ./frame-photos -d 1200x1600 --auto-orient
 ```
 
 `sync` defaults to 1200×1600, EPDGZ, and thumbnails. The shortcut does not

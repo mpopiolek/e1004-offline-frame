@@ -30,7 +30,7 @@ describe("frame-sd-workspace template", () => {
   test("ships the shortcut, setup script, and album folders", () => {
     for (const rel of [
       "JAK-UZYC.txt",
-      "Konwertuj-na-ramke.bat",
+      "Convert-to-frame.bat",
       "Ustaw-sciezke-cli.bat",
       "inbox/README.txt",
       "inbox/Default/.gitkeep",
@@ -41,10 +41,10 @@ describe("frame-sd-workspace template", () => {
   });
 
   test("batch files stay ASCII CRLF and do not upload or watch", () => {
-    assertAsciiCrlf("Konwertuj-na-ramke.bat");
+    assertAsciiCrlf("Convert-to-frame.bat");
     assertAsciiCrlf("Ustaw-sciezke-cli.bat");
 
-    const convert = readTemplate("Konwertuj-na-ramke.bat").toString("ascii");
+    const convert = readTemplate("Convert-to-frame.bat").toString("ascii");
     expect(convert).toContain('cd /d "%~dp0"');
     expect(convert).toContain("cli-path.txt");
     expect(convert).toContain('set "ROOT=%~dp0."');
@@ -78,7 +78,7 @@ describe("frame-sd-workspace template", () => {
     expect(text).toContain("inbox");
     expect(text).toContain("Default");
     expect(text).toContain("images");
-    expect(text).toContain("Konwertuj-na-ramke.bat");
+    expect(text).toContain("Convert-to-frame.bat");
     expect(text).toContain("Ustaw-sciezke-cli.bat");
     expect(text).toContain("storage\\images");
     expect(text.toLowerCase()).not.toContain("chokidar");
@@ -93,7 +93,7 @@ describe("process-cli README offline SD section", () => {
     );
     expect(readme).toContain("### Offline SD (sync + skrót)");
     expect(readme).toContain(
-      "photoframe-process sync ./Ramka-zdjecia -d 1200x1600 --auto-orient",
+      "photoframe-process sync ./frame-photos -d 1200x1600 --auto-orient",
     );
     expect(readme).toContain("A background watch mode may be added later.");
     expect(readme).toContain("templates/frame-sd-workspace/JAK-UZYC.txt");

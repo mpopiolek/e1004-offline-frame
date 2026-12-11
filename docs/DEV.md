@@ -87,9 +87,9 @@ PhotoPainter: hold BOOT and press PWR).
 
 ## Configuration Options
 
-### Ramka product modes (offline vs LAN)
+### Product modes (offline vs LAN)
 
-Firmware Kconfig symbols in **Component config → Ramka product mode** (`main/Kconfig.projbuild`):
+Firmware Kconfig symbols in **Component config → Frame product mode** (`main/Kconfig.projbuild`):
 
 | Symbol | Purpose |
 |--------|---------|
