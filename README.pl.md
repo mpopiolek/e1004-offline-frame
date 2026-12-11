@@ -1,4 +1,4 @@
-# ramka
+# e1004-offline-frame
 
 Okrojona wersja [esp32-photoframe](https://github.com/aitjcize/esp32-photoframe) pod pracę **offline** - odczyt zdjęć z karty SD na **Seeed reTerminal E1004** (panel 13,3", 1200×1600).
 

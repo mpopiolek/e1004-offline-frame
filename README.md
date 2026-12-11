@@ -1,4 +1,4 @@
-# ramka
+# e1004-offline-frame
 
 A reduced [esp32-photoframe](https://github.com/aitjcize/esp32-photoframe) for **offline** use: photos are read from an SD card on a **Seeed reTerminal E1004** (13.3" panel, 1200×1600).
 
