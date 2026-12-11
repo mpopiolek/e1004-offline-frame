@@ -60,7 +60,7 @@ Several files, or a whole album:
 photoframe-process ./photos/ -o sd-export/ -d 1200x1600 --format epdgz
 ```
 
-A Polish double-click helper lives in `process-cli/templates/ramka-sd-workspace`. See [process-cli/README.md](process-cli/README.md).
+A Polish double-click helper lives in `process-cli/templates/frame-sd-workspace`. See [process-cli/README.md](process-cli/README.md).
 
 Set orientation and cropping on the PC (upstream does not smart-rotate portrait JPEGs on the card; see [REQUIREMENTS.md](REQUIREMENTS.md) §5.1). The `.epdgz` export is a finished 1200×1600 image.
 

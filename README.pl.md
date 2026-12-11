@@ -60,7 +60,7 @@ Więcej plików / cały album:
 photoframe-process ./zdjecia/ -o sd-export/ -d 1200x1600 --format epdgz
 ```
 
-Skrót polski (szablon `process-cli/templates/ramka-sd-workspace`): [process-cli/README.md](process-cli/README.md).
+Skrót polski (szablon `process-cli/templates/frame-sd-workspace`): [process-cli/README.md](process-cli/README.md).
 
 Orientacja i kadrowanie ustaw na PC (upstream na SD nie robi „inteligentnego” obrotu pionowych JPEG - patrz [REQUIREMENTS.md](REQUIREMENTS.md) §5.1). W eksporcie `.epdgz` panel dostaje gotowy obraz 1200×1600.
 

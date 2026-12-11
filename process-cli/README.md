@@ -65,7 +65,7 @@ photoframe-process ~/Photos/Albums -o output/
 
 Automatically processes subdirectories as albums, preserving folder structure.
 
-### Offline E1004 (MVP ramka fork)
+### Offline E1004 (MVP frame fork)
 
 Copy-paste one-shot conversion for the reTerminal E1004 panel (1200×1600, EPDGZ onto SD):
 
@@ -83,7 +83,7 @@ photoframe-process ./album/ -o ./out/ --device-config e1004-export.json -d 1200x
 
 ### Offline SD (sync + skrót)
 
-Copy `templates/ramka-sd-workspace` to a working folder (for example
+Copy `templates/frame-sd-workspace` to a working folder (for example
 `Ramka-zdjecia`). Run `Ustaw-sciezke-cli.bat` once and point it at
 `process-cli/cli.js`, or at `node_modules/.bin/photoframe-process.cmd`. The
 script writes `cli-path.txt` next to the shortcut, so it works without a
@@ -101,7 +101,7 @@ photoframe-process sync ./Ramka-zdjecia -d 1200x1600 --auto-orient
 `sync` defaults to 1200×1600, EPDGZ, and thumbnails. The shortcut does not
 upload or serve over HTTP. A background watch mode may be added later.
 
-Plain-language steps (Polish): `templates/ramka-sd-workspace/JAK-UZYC.txt`.
+Plain-language steps (Polish): `templates/frame-sd-workspace/JAK-UZYC.txt`.
 
 ### Device Parameters
 

@@ -12,7 +12,7 @@ const processCliDir = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
 );
-const templateDir = path.join(processCliDir, "templates", "ramka-sd-workspace");
+const templateDir = path.join(processCliDir, "templates", "frame-sd-workspace");
 
 function readTemplate(rel) {
   return fs.readFileSync(path.join(templateDir, rel));
@@ -26,7 +26,7 @@ function assertAsciiCrlf(rel) {
   expect([...text].some((ch) => ch.charCodeAt(0) > 127)).toBe(false);
 }
 
-describe("ramka-sd-workspace template", () => {
+describe("frame-sd-workspace template", () => {
   test("ships the shortcut, setup script, and album folders", () => {
     for (const rel of [
       "JAK-UZYC.txt",
@@ -52,7 +52,7 @@ describe("ramka-sd-workspace template", () => {
     expect(convert).toContain("EnableDelayedExpansion");
     expect(convert).toContain('"!CLI_PATH!"');
     expect(convert).not.toContain('%CLI_PATH:"=%');
-    expect(convert).toContain("--auto-orient");
+    expect(convert).toContain("--orientation portrait");
     expect(convert).toContain("pause");
     expect(convert).toContain("inbox\\_failed");
     expect(convert).toContain("Gotowe. Skopiuj folder images na karte SD.");
@@ -96,7 +96,7 @@ describe("process-cli README offline SD section", () => {
       "photoframe-process sync ./Ramka-zdjecia -d 1200x1600 --auto-orient",
     );
     expect(readme).toContain("A background watch mode may be added later.");
-    expect(readme).toContain("templates/ramka-sd-workspace/JAK-UZYC.txt");
+    expect(readme).toContain("templates/frame-sd-workspace/JAK-UZYC.txt");
   });
 });
 
