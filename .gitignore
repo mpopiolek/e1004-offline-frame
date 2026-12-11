@@ -34,3 +34,7 @@ demo/waveshare_photopainter_73
 demo/seeedstudio_xiao_ee02
 demo/seeedstudio_xiao_ee04
 demo/seeedstudio_reterminal_e1002
+
+# Local agent tooling and a machine-specific LAN build override
+.cursor/
+sdkconfig.defaults.lan.local

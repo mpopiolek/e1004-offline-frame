@@ -30,6 +30,12 @@ import {
  *   2 ("bw")
  * @returns {Object} { theoretical, perceived } palette pair
  */
+/** HEIC/HEIF: libheif's display() already applies the file's transform (same as Explorer). */
+export function skipAutoOrientForSourcePath(imagePath) {
+  const ext = String(imagePath ?? "").toLowerCase();
+  return ext.endsWith(".heic") || ext.endsWith(".heif");
+}
+
 export function buildPalette(devicePalette, grayscale, grayLevels = 16) {
   if (grayscale) {
     // Grayscale (GC16, a 4-gray or a black and white panel): dither against
@@ -110,8 +116,8 @@ async function readImageBytes(imagePath) {
   const ext = imagePath.toLowerCase();
   const inputBuffer = fs.readFileSync(imagePath);
   if (ext.endsWith(".heic") || ext.endsWith(".heif")) {
-    // libheif applies the HEIF's own rotation while converting, and the JPEG
-    // it writes carries no EXIF to apply again
+    // libheif applies the HEIF transform in decode/display(); the JPEG we
+    // build has no EXIF — do not auto-orient those pixels again.
     return Buffer.from(
       await heicConvert({
         buffer: inputBuffer,
@@ -200,8 +206,16 @@ export async function processImagePipeline(
     }
   }
 
-  // Auto-orient: rotate to match target orientation if they differ
-  if (autoOrient) {
+  // Auto-orient: rotate to match target orientation if they differ. HEIC/HEIF
+  // is skipped — libheif already applied the container transform on decode.
+  const applyAutoOrient =
+    autoOrient && !skipAutoOrientForSourcePath(imagePath);
+  if (autoOrient && !applyAutoOrient && verbose) {
+    console.log(
+      "  Skipping auto-orient: HEIC/HEIF pixels are already display-oriented",
+    );
+  }
+  if (applyAutoOrient) {
     const isSourcePortrait = canvas.height > canvas.width;
     const isTargetPortrait = displayHeight > displayWidth;
     if (isSourcePortrait !== isTargetPortrait) {

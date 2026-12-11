@@ -148,6 +148,8 @@ The same file works with
 
 ### Direct Upload
 
+On this fork, `--upload`, `--direct`, and `--device-parameters` need the LAN image, and the frame has to be awake (power-on, the Refresh button, or USB power on the E1004). The offline image has no HTTP server. Prepare `.epdgz` for the SD card with `-o` when the frame is asleep or running the offline image. See the repository [README](../README.md).
+
 ```bash
 # Upload to device (no disk output)
 photoframe-process input.jpg --upload --host photoframe.local
@@ -166,7 +168,7 @@ photoframe-process --serve ~/Photos/Albums --serve-port 9000 --device-parameters
 photoframe-process --serve ~/Photos --serve-port 9000 --serve-format epdgz
 ```
 
-Serves random images on each request. Configure ESP32: **Rotation Mode** → URL, **Image URL** → `http://your-ip:9000/image`
+Serves random images on each request. On the upstream frame, set **Rotation Mode** to URL and **Image URL** to `http://your-ip:9000/image`. This fork's offline and LAN images stay on storage rotation and do not fetch that URL. Use `--upload` against an awake LAN frame, or copy `.epdgz` to the card.
 
 ## Options
 

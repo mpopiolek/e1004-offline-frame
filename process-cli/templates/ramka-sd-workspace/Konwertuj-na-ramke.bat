@@ -35,9 +35,9 @@ if /I "!EXT!"==".js" (
     pause
     exit /b 1
   )
-  node "!CLI_PATH!" sync "!ROOT!" -d 1200x1600 --auto-orient
+  node "!CLI_PATH!" sync "!ROOT!" -d 1200x1600 --orientation portrait
 ) else (
-  call "!CLI_PATH!" sync "!ROOT!" -d 1200x1600 --auto-orient
+  call "!CLI_PATH!" sync "!ROOT!" -d 1200x1600 --orientation portrait
 )
 set "ERR=!ERRORLEVEL!"
 

@@ -131,6 +131,8 @@ Webapp build flags (Vite `import.meta.env`):
 | `VITE_RAMKA_OFFLINE=true` | `npm run build:offline` or `build.py --board seeedstudio_reterminal_e1004` (webapp step). Omits URL/HA/AI/OTA settings UI and shrinks the embedded gzip bundle (~77 kB `index.js.gz` vs ~206 kB full). |
 | `VITE_RAMKA_LAN=true` | `npm run build:lan` (`.env.lan`), run by `build.py --product lan`. Local panels and gallery stay; URL/HA/AI/OTA UI stays hidden. |
 
+The LAN bundle is smaller because `index.js` omits the landing page and OTA UI, while the gzip file list stays the same as the upstream dev UI (`WEBAPP_EMBED_GALLERY` on top of `WEBAPP_EMBED_CORE`).
+
 **Mode B (LAN) build and flash (E1004 only).** `./build.py --product lan` builds the LAN webapp and appends `boards/sdkconfig.defaults.seeedstudio_reterminal_e1004.lan` after the board defaults. That overlay sets `CONFIG_RAMKA_OFFLINE=n` and `CONFIG_RAMKA_LAN=y`. A normal E1004 build does not load it.
 
 ```bash
@@ -140,7 +142,9 @@ idf.py -p PORT flash
 
 On Windows PowerShell use `python build.py` instead of `./build.py`. Flash writes the image from the last build. Return to the default offline product with `./build.py --board seeedstudio_reterminal_e1004 --fullclean`.
 
-WiFi setup in this image is the captive portal (QR on the panel, then `http://192.168.4.1`) or `wifi.txt` at the root of storage (line 1 SSID, line 2 password, line 3 optional device name). Photos still come from SD (`.epdgz`); the panel can also upload into albums. The frame does not call URL, Home Assistant, AI, or network OTA endpoints.
+WiFi setup in this image is the captive portal (QR on the panel, then `http://192.168.4.1`; see [WIFI_SETUP.md](WIFI_SETUP.md)) or `wifi.txt`. The firmware tries `/storage/config/wifi.txt` first, then `/storage/wifi.txt` (on a card in a PC: `config/wifi.txt`, or the file at the card root). Line 1 is the SSID, line 2 the password, line 3 an optional device name. The file stays on the card. While it is there, holding Refresh for 5 seconds clears the saved network and the next boot reads the file again; the setup hotspot opens when the file is gone.
+
+After the frame has an address, the log prints `http://<ip>` and `http://<name>.local` (default `http://photoframe.local`). That server starts on power-on and on the Refresh wake, and it stays up while the E1004 is on USB or deep sleep is turned off. A battery frame sleeps after about 2 minutes (about 10 minutes during first-time WiFi setup). A timer wake, and a Next press that wakes the frame from deep sleep, change the `.epdgz` on the panel and go back to sleep; they do not start WiFi or HTTP. While the frame is already awake, Next still rotates and the server stays up. SNTP runs once a day while WiFi is up. The E1004 RTC still drives the cron schedule if that sync does not complete. Photos still come from SD; the panel can also upload into albums. The frame does not call URL, Home Assistant, AI, or network OTA endpoints. Those routes are absent from [API.md](API.md) on this image.
 
 **CI (this fork):** GitHub Actions builds firmware only for `seeedstudio_reterminal_e1004`
 (`scripts/ci_boards.py` → `CI_BOARD_IDS`). Upstream built every board in `boards.json`.

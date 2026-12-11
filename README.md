@@ -34,7 +34,11 @@ Windows: `python build.py --board seeedstudio_reterminal_e1004 --product lan --f
 
 Overlay: `boards/sdkconfig.defaults.seeedstudio_reterminal_e1004.lan` (`CONFIG_RAMKA_OFFLINE=n`, `CONFIG_RAMKA_LAN=y`). Webapp: `npm run build:lan`.
 
-W tym obrazie: provisioning WiFi (kod QR i captive portal albo `wifi.txt` w katalogu głównym magazynu), panel WWW, galeria i upload, rotacja `.epdgz` z karty SD. Bez URL, Home Assistant, AI i OTA przez sieć.
+W tym obrazie ramka łączy się z domowym WiFi 2,4 GHz, pokazuje zdjęcia `.epdgz` z karty i udostępnia panel WWW: galeria, upload, albumy oraz ustawienia lokalne (orientacja, harmonogram, deep sleep, hasło HTTP). Adres po połączeniu: `http://photoframe.local` (albo `http://<nazwa>.local`, gdy trzecia linia `wifi.txt` nada inną nazwę) i adres IP z logu szeregowego. Aktualizacja firmware zostaje po USB. Szczegóły WiFi: [docs/WIFI_SETUP.md](docs/WIFI_SETUP.md). Trasy HTTP tego obrazu: [docs/API.md](docs/API.md).
+
+Pierwsze uruchomienie bez zapisanej sieci: kod QR na panelu i captive portal (`http://192.168.4.1`), albo plik `wifi.txt`. Firmware szuka najpierw `/storage/config/wifi.txt`, potem `/storage/wifi.txt` (na karcie włożonej do komputera: `config/wifi.txt` albo plik w katalogu głównym). Linia 1 to SSID, linia 2 hasło, linia 3 opcjonalna nazwa urządzenia. Plik zostaje na karcie. Jeśli tam leży, przytrzymanie Refresh przez 5 s skasuje sieć z pamięci ramki i przy następnym starcie wczyta ten sam plik. Portal konfiguracyjny otwiera się wtedy, gdy pliku już nie ma.
+
+Panel jest dostępny po włączeniu zasilania i po przycisku Refresh, dopóki ramka nie zaśnie (na baterii około 2 min; podczas pierwszej konfiguracji WiFi około 10 min). Na USB E1004 nie zasypia, więc panel zostaje. Budzenie timerem oraz przyciskiem Next zmienia zdjęcie z karty i wraca do snu, bez serwera HTTP. Przy włączonym WiFi zegar dodatkowo synchronizuje się z NTP; na E1004 harmonogram i tak ma RTC.
 
 Wgranie binarki z ostatniego buildu: `idf.py -p PORT flash`. Powrót do trybu A: komenda z punktu 1 plus `--fullclean`. Szczegóły: [docs/DEV.md](docs/DEV.md).
 
@@ -54,7 +58,7 @@ photoframe-process ./zdjecia/ -o sd-export/ -d 1200x1600 --format epdgz
 
 Skrót polski (szablon `process-cli/templates/ramka-sd-workspace`): [process-cli/README.md](process-cli/README.md).
 
-Orientacja i kadrowanie ustaw na PC (upstream na SD nie robi „inteligentnego” obrotu pionowych JPEG - patrz [WYMAGANIA.md](WYMAGANIA.md) §5.1). W eksporcie `.epdgz` panel dostaje gotowy obraz 1200×1600.
+Orientacja i kadrowanie ustaw na PC (upstream na SD nie robi „inteligentnego” obrotu pionowych JPEG - patrz [REQUIREMENTS.md](REQUIREMENTS.md) §5.1). W eksporcie `.epdgz` panel dostaje gotowy obraz 1200×1600.
 
 ### 3. Układ karty SD
 
@@ -83,12 +87,13 @@ Skopiuj drzewo `images/` na kartę (np. z `sd-export/` po konwersji).
 | **Next** (prawy) | Następne zdjęcie w rotacji |
 | **Prev** (lewy) | Wyczyszczenie panelu (clear) |
 
-Długie przytrzymanie Refresh przy bootcie - jak upstream (m.in. forget WiFi w buildzie LAN).
+Długie przytrzymanie Refresh (5 s), gdy obraz LAN już działa, kasuje zapisaną sieć WiFi. Captive portal wraca tylko wtedy, gdy na karcie nie zostało `wifi.txt`.
 
 ### 5. Co powinieneś zobaczyć
 
-- Po włożeniu karty i włączeniu: zdjęcie z włączonego albumu **bez łączenia WiFi** (log bez „Initializing WiFi” przy timer wake / cold boot w trybie offline).
-- Harmonogram cron działa, gdy zegar jest ustawiony (RTC na E1004); inaczej sterujesz przyciskami.
+- Obraz offline, po włożeniu karty i włączeniu: zdjęcie z włączonego albumu bez łączenia WiFi (w logu nie ma „Initializing WiFi” przy wybudzeniu timerem ani przy zimnym starcie).
+- Obraz LAN, po zapisanej sieci: w logu jest `http://<ip>` oraz `http://<nazwa>.local`. Wybudzenie timerem i przyciskiem Next zmienia zdjęcie i zasypia ramkę; panel WWW jest po włączeniu zasilania, po Refresh albo cały czas na USB.
+- Harmonogram cron działa, gdy zegar jest ustawiony (RTC na E1004; w obrazie LAN dodatkowo NTP, gdy WiFi stoi). Inaczej sterujesz przyciskami.
 
 ## Źródło
 
@@ -96,8 +101,10 @@ Bazuje na firmware MIT: [aitjcize/esp32-photoframe](https://github.com/aitjcize/
 
 ## Dokumentacja
 
-- [WYMAGANIA.md](WYMAGANIA.md) - zakres i decyzje produktowe
+- [REQUIREMENTS.md](REQUIREMENTS.md) - zakres i decyzje produktowe
 - [docs/DEV.md](docs/DEV.md) - build, `CONFIG_RAMKA_OFFLINE` / `CONFIG_RAMKA_LAN`
+- [docs/WIFI_SETUP.md](docs/WIFI_SETUP.md) - pierwsza sieć w obrazie LAN
+- [docs/API.md](docs/API.md) - REST; w obrazie LAN tylko trasy lokalne
 - [docs/BOARDS.md](docs/BOARDS.md) - uwagi sprzętowe (m.in. współdzielona magistrala SPI panel + SD na E1004)
 
 ## 10xDevs

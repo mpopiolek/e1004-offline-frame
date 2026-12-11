@@ -1,6 +1,13 @@
 # PhotoFrame API Documentation
 
-Complete REST API reference for the ESP32 PhotoFrame firmware.
+REST API reference for the ESP32 PhotoFrame firmware.
+
+This fork ships two E1004 images:
+
+- **Offline** (`CONFIG_RAMKA_OFFLINE`): no HTTP server. None of the routes below exist.
+- **LAN** (`CONFIG_RAMKA_LAN`): the local routes below (system, config, images, albums, processing, palette, power, storage, panel, calibration, rotate, display). `GET /api/config` always reports `rotation_mode` as `"storage"` and omits URL, certificate, Home Assistant, AI key, and `auto_update` fields. `POST /api/trust-certificate` and `/api/ota/*` are not registered. The frame does not fetch an image URL. The server is up after power-on and after the Refresh wake, and while the E1004 stays awake on USB. A timer wake, and a Next press that wakes the frame from deep sleep, do not start it. See [DEV.md](DEV.md).
+
+The sections below describe the full upstream surface. On the LAN image, skip **OTA Updates**, **URL Rotation Fetch**, and `POST /api/trust-certificate`.
 
 ## Base URL
 
@@ -601,6 +608,8 @@ Enter deep sleep immediately.
 
 ## OTA Updates
 
+Upstream image only. The LAN image does not register these routes; firmware updates on this fork are over USB.
+
 ### `GET /api/ota/status`
 
 Get OTA update status. `progress_percent` only moves while the state is
@@ -715,6 +724,8 @@ had the setting on drives it after the update.
 ---
 
 ## URL Rotation Fetch
+
+Upstream image only. The offline and LAN images keep `rotation_mode` on storage and do not issue this request.
 
 When `rotation_mode` is `"url"`, the device issues an HTTP `GET` against `image_url` on every rotation. This section describes that request — the headers sent, what the server can send back, and the caching / config-sync protocol.
 

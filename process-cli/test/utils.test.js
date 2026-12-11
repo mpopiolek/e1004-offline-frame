@@ -17,6 +17,7 @@ import {
 import {
   buildPalette,
   processImagePipeline,
+  skipAutoOrientForSourcePath,
   withoutJpegExif,
 } from "../utils.js";
 import {
@@ -257,6 +258,12 @@ describe("processImagePipeline", () => {
     });
     expect(isBlue(pixelAt(turned.originalCanvas, 2, 20))).toBe(true);
     expect(isRed(pixelAt(turned.originalCanvas, 57, 20))).toBe(true);
+  });
+
+  test("skipAutoOrientForSourcePath ignores HEIC and HEIF", () => {
+    expect(skipAutoOrientForSourcePath("/album/photo.HEIC")).toBe(true);
+    expect(skipAutoOrientForSourcePath("/album/photo.heif")).toBe(true);
+    expect(skipAutoOrientForSourcePath("/album/photo.jpg")).toBe(false);
   });
 
   test("rejects a .heic file that is not HEIC", async () => {

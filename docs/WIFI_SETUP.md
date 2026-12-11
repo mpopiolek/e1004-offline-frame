@@ -1,10 +1,17 @@
 # WiFi Setup
 
-A frame with no WiFi network saved starts a setup hotspot and shows a
-**Scan to connect WiFi** QR code on its screen. There are three ways to give it
-your network. The frame only joins **2.4 GHz** networks.
+In this fork the page describes the **LAN image** only
+(`./build.py --board seeedstudio_reterminal_e1004 --product lan`). The default
+E1004 image is offline and does not start WiFi. Day-to-day use of the panel
+after the network is saved is in the [README](../README.md).
 
-## Companion app (recommended)
+A LAN frame with no WiFi network saved starts a setup hotspot and shows a
+**Scan to connect WiFi** QR code on its screen. There are three ways to give it
+your network. The frame only joins **2.4 GHz** networks. The companion app
+below can still join that hotspot. Photo sources the app drives on the upstream
+frame (cloud albums, Home Assistant, network updates) are not in this image.
+
+## Companion app (optional)
 
 1. Install the ESP Frame app:
    - **iOS**: [App Store](https://apps.apple.com/tw/app/esp-frame/id6762510995?l=en-GB)
@@ -41,8 +48,11 @@ your network. The frame only joins **2.4 GHz** networks.
    - Line 3: frame name (optional, defaults to "PhotoFrame")
    - Plain text, no quotes or extra formatting
 2. Insert the card and power on the frame. It reads the file, saves the
-   network and connects.
-3. The frame deletes `wifi.txt` once it has read it.
+   network and connects. `config/wifi.txt` wins when both files exist.
+3. The frame leaves `wifi.txt` on the card. Remove it when the password should
+   not stay there. Holding the wake key for 5 seconds clears only the network
+   stored on the frame; if the file is still on the card, the next boot reads
+   it again and the setup hotspot stays down.
 
 ## Changing the WiFi network
 
@@ -52,9 +62,11 @@ green button on the reTerminal E1002 and E1003, the Refresh button on the E1004,
 Button 3 on the XIAO boards, BOOT on the PhotoPainter, and the centre button on
 the M5Paper.
 
-The frame forgets only its WiFi network and password and restarts into the
-setup hotspot above. The app and the setup page fill in its current name and
-network settings, and every other setting is kept.
+The frame forgets only its WiFi network and password and restarts. With no
+`wifi.txt` left on the card it opens the setup hotspot above. The app and the
+setup page fill in its current name and network settings, and every other
+setting is kept. A `wifi.txt` that is still on the card is read again, so
+remove or edit that file before the hold when the network itself should change.
 
 ## "Wi-Fi password rejected"
 

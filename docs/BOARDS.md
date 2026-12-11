@@ -7,7 +7,7 @@ Hardware details and known issues for each supported board.
 This repository targets the **Seeed Studio reTerminal E1004** first:
 
 - Panel **13.3"** Spectra 6, **1200×1600** (`boards/boards.json`).
-- SD card and the e-paper panel share **one SPI bus** (see `board_seeedstudio_reterminal_e1004.h`). Heavy WiFi traffic concurrent with SD reads is avoided in the offline product path; auto light sleep is disabled on this board because GPIO isolation during sleep breaks shared-bus transfers.
+- SD card and the e-paper panel share **one SPI bus** (see `board_seeedstudio_reterminal_e1004.h`). Auto light sleep is disabled on this board because GPIO isolation during sleep breaks shared-bus transfers. The offline image never starts WiFi. The LAN image uses WiFi on that same bus; its web panel is up only while the frame stays awake (see [DEV.md](DEV.md)).
 - Buttons: **Refresh** = wake, **Next** (right) = rotate, **Prev** (left) = clear panel.
 - Default firmware build: `./build.py --board seeedstudio_reterminal_e1004` (`CONFIG_RAMKA_OFFLINE`, offline webapp embed). CI builds this image only.
 - Optional mode B (LAN) image, same board, separate flash: `./build.py --board seeedstudio_reterminal_e1004 --product lan --fullclean`. Overlay `boards/sdkconfig.defaults.seeedstudio_reterminal_e1004.lan`. See [DEV.md](DEV.md).
